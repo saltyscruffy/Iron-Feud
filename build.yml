@@ -53,8 +53,6 @@ jobs:
       - run: python build_web.py --site site && python build_web.py site/IronFeud.html
       - uses: actions/upload-artifact@v4
         with: { name: IronFeud-Website, path: site }
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
 
   android:
     runs-on: ubuntu-latest
@@ -102,11 +100,33 @@ jobs:
         with: { name: IronFeud-Android, path: out/IronFeud-Android.apk }
 
   pages:
-    needs: website
+    needs: [website, android]
+    if: ${{ always() && needs.website.result == 'success' }}   # publish the site even if the Android app didn't build
     runs-on: ubuntu-latest
     continue-on-error: true          # fine if Pages isn't switched on - the website download is still there
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
+      - uses: actions/download-artifact@v4
+        with: { name: IronFeud-Website, path: site }
+      - uses: actions/download-artifact@v4   # the Android app goes on the site too: <site>/IronFeud-Android.apk
+        continue-on-error: true
+        with: { name: IronFeud-Android, path: site }
+      - name: Add an Android download page
+        run: |
+          if [ -f site/IronFeud-Android.apk ]; then
+            cat > site/android.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+          <title>Iron Feud for Android</title>
+          <body style="font:17px system-ui;background:#141820;color:#e8e2d0;max-width:520px;margin:50px auto;padding:0 20px;text-align:center">
+          <img src="icon-192.png" width="96" style="border-radius:20px"><h1>Iron Feud for Android</h1>
+          <p><a href="IronFeud-Android.apk" download style="display:inline-block;padding:14px 26px;background:#b8862f;color:#fff;border-radius:12px;text-decoration:none;font-weight:700">⬇ Download the app</a></p>
+          <p style="color:#a9a290;font-size:15px">Open the downloaded file and tap <b>Install</b>. If Android asks, allow installs from your browser.
+          It isn't from the Play Store, so Android may warn you - that's expected.<br><br>Or <a href="./" style="color:#e2b65a">play in the browser</a> instead.</p>
+          HTML
+            sed -i 's/^          //' site/android.html
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
       - id: deploy
         uses: actions/deploy-pages@v4
