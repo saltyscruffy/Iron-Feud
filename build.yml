@@ -111,7 +111,10 @@ jobs:
         run: |
           # each build gets a higher version number, so Android installs it over the last one
           for f in app/android/app/build.gradle app/android/app/build.gradle.kts; do
-            [ -f "$f" ] && sed -E -i 's/versionCode( =)? [0-9]+/versionCode\1 ${{ github.run_number }}/; s/versionName( =)? "[^"]*"/versionName\1 "${{ github.run_number }}"/' "$f" && grep -E "versionCode|versionName" "$f"
+            if [ -f "$f" ]; then
+              sed -E -i 's/versionCode( =)? [0-9]+/versionCode\1 ${{ github.run_number }}/; s/versionName( =)? "[^"]*"/versionName\1 "${{ github.run_number }}"/' "$f"
+              grep -E "versionCode|versionName" "$f"
+            fi
           done
       - name: Build the app
         env: { IF_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}" }
