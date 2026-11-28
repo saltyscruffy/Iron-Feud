@@ -6,6 +6,11 @@ on:
   push:
   workflow_dispatch:
 
+# A newer push replaces a build still running, so the newest build is always the one published
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
