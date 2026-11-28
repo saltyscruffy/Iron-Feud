@@ -1,0 +1,112 @@
+# Builds Iron Feud for Windows and Mac on GitHub's computers, so nobody needs Python.
+# Runs whenever you upload changes, or press "Run workflow" on the Actions tab.
+# The finished downloads appear at the bottom of the run's page under "Artifacts".
+name: Build Iron Feud
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install pyinstaller
+      - run: python -m PyInstaller --onedir --console --noupx --name IronFeud --icon ironfeud.ico --clean --noconfirm ironfeud.py
+      - shell: pwsh
+        run: |
+          foreach ($f in 'ironfeud_config.json','README.md','.env.example','IronFeud.html') { if (Test-Path $f) { Copy-Item $f dist/IronFeud/ } }
+      - uses: actions/upload-artifact@v4
+        with: { name: IronFeud-Windows, path: dist/IronFeud }
+
+  mac:
+    strategy:
+      matrix:
+        include:
+          - { runner: macos-15, arch: AppleSilicon }        # M1 and newer Macs
+          - { runner: macos-15-intel, arch: Intel }   # older Intel Macs
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install pyinstaller pillow
+      - run: python -m PyInstaller --windowed --noupx --name "Iron Feud" --icon ironfeud.ico --osx-bundle-identifier com.ironfeud.game --clean --noconfirm ironfeud.py
+      - run: |
+          mkdir out
+          ditto -c -k --keepParent "dist/Iron Feud.app" "out/Iron Feud.app.zip"
+          cp README.md out/
+      - uses: actions/upload-artifact@v4
+        with: { name: "IronFeud-Mac-${{ matrix.arch }}", path: out }
+
+  # The web version: one page that runs in any browser. Always saved as the "IronFeud-Website" download
+  # (drag that folder onto https://app.netlify.com/drop for a free link), and published to GitHub Pages
+  # too when Pages is switched on (Settings -> Pages -> Source: GitHub Actions; free accounts need a public repo).
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python build_web.py --site site && python build_web.py site/IronFeud.html
+      - uses: actions/upload-artifact@v4
+        with: { name: IronFeud-Website, path: site }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+
+  android:
+    runs-on: ubuntu-latest
+    continue-on-error: true          # an Android hiccup never stops the Windows, Mac and website builds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Build the web game the app wraps
+        run: python build_web.py --site site
+      - name: Make the Android project (Capacitor)
+        run: |
+          mkdir app && cd app
+          npm init -y > /dev/null
+          npm install @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8
+          cp -r ../site www
+          npx cap init "Iron Feud" com.ironfeud.game --web-dir www
+          npx cap add android
+      - name: Use the Iron Feud icon
+        run: |
+          pip install pillow
+          python - <<'PY'
+          import glob, os, shutil
+          from PIL import Image
+          src = Image.open("icon-512.png").convert("RGBA")
+          res = "app/android/app/src/main/res"
+          shutil.rmtree(os.path.join(res, "mipmap-anydpi-v26"), ignore_errors=True)
+          for d, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
+              for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                  out = os.path.join(res, f"mipmap-{d}", name)
+                  if os.path.isdir(os.path.dirname(out)):
+                      src.resize((px, px), Image.LANCZOS).save(out)
+          PY
+      - name: Build the app
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          mkdir -p ../../out && cp app/build/outputs/apk/debug/app-debug.apk ../../out/IronFeud-Android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: IronFeud-Android, path: out/IronFeud-Android.apk }
+
+  pages:
+    needs: website
+    runs-on: ubuntu-latest
+    continue-on-error: true          # fine if Pages isn't switched on - the website download is still there
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
