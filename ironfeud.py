@@ -7864,6 +7864,10 @@ button:hover{background:#3d4d62} #log{font-size:12px;line-height:1.35}
 .seat.you{border-color:#e2b65a}.seat .sw{width:14px;height:14px;border-radius:4px;flex:none}.seat button{margin-left:auto}.seat button.go{background:#2e8b57}
 #crashbox{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:95;max-width:min(520px,92vw);background:rgba(28,20,20,.96);border:1px solid #7a3b32;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.6);transition:.25s;font-size:14px}
 #crashbox.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}#crashbox .btns{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.olg{margin:14px 0 6px;background:rgba(232,199,122,.06);border:1px solid #4a3d26;border-radius:12px;padding:8px 12px}.olg summary{cursor:pointer;font-weight:700;color:#e8c77a}
+.olc{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:8px}.olc h4{margin:6px 0 4px}.olc ol{margin:0;padding-left:20px}.olc li{margin:0 0 8px}.olc li>b{display:block}.olc li span{color:#bdb6a3;font-size:13.5px}
+@media(max-width:620px){.olc{grid-template-columns:1fr}}
+#updbar .updn{flex-basis:100%;font-size:13px;color:#cfc8b4}#updbar .updn summary{cursor:pointer;color:#e2b65a}#updbar .updn ul{margin:6px 0 2px;padding-left:18px}#updbar .updn li{margin:2px 0}
 #updbar{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:94;background:rgba(20,26,34,.96);border:1px solid #b8862f;border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #menu.guest .mbtn:not(#mb_continue):not([data-p=friends]):not([data-p=options]):not([data-p=feedback]){display:none}
 #lobby{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 30%,#2a2216,#0d1014 70%);overflow:auto}
@@ -10463,7 +10467,7 @@ const LS={get(k,d){try{const v=localStorage.getItem('ironfeud.'+k);return v?Obje
  set(k,v){try{localStorage.setItem('ironfeud.'+k,JSON.stringify(v))}catch(e){}}};
 Object.assign(MP,LS.get('mp',{tok:'',name:'',chatSeen:0}));const mpSave=()=>LS.set('mp',{tok:MP.tok,name:MP.name,chatSeen:MP.chatSeen});
 const OPT=LS.get('opts',{master:80,music:45,fx:80,mute:false,res:'high',names:true,hp:'always',water:true,menubg:true,confirmEnd:true,turnSound:true,speed:0.6});
-if(OPT.daynight===undefined)OPT.daynight=true;if(OPT.amb===undefined)OPT.amb=60;if(OPT.touch1===undefined)OPT.touch1='pan';if(OPT.areas===undefined)OPT.areas='selected';if(OPT.weather===undefined)OPT.weather=true;if(OPT.cb===undefined)OPT.cb=false;
+if(OPT.daynight===undefined)OPT.daynight=true;if(OPT.voice===undefined)OPT.voice=true;if(OPT.amb===undefined)OPT.amb=60;if(OPT.touch1===undefined)OPT.touch1='pan';if(OPT.areas===undefined)OPT.areas='selected';if(OPT.weather===undefined)OPT.weather=true;if(OPT.cb===undefined)OPT.cb=false;
 const PROFILE=LS.get('profile',{civ:'romans',people:'',hero:'',capital:'',color:''});
 const SETUP=LS.get('setup',{});
 showNames=OPT.names;
@@ -10471,8 +10475,12 @@ function saveOpts(){LS.set('opts',OPT);auVol()}
 
 // ---------------------------------------------------------------- sound: made on the fly with Web Audio, no sound files
 const AU={ctx:null};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){voxStop();if(AU.ctx&&AU.ctx.state=='running')AU.ctx.suspend().catch(()=>{})}
+ else if(AU.ctx&&AU.ctx.state!='running'&&!OPT.mute)AU.ctx.resume().catch(()=>{})});
+addEventListener('pagehide',()=>{voxStop();if(AU.ctx)AU.ctx.suspend().catch(()=>{})});
+addEventListener('pageshow',()=>{if(AU.ctx&&!document.hidden&&!OPT.mute)AU.ctx.resume().catch(()=>{})});
 function auInit(){
- if(AU.ctx){if(AU.ctx.state=='suspended')AU.ctx.resume();return}
+ if(AU.ctx){if(AU.ctx.state=='suspended'&&!document.hidden)AU.ctx.resume();return}
  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();AU.ctx=c;
   AU.master=c.createGain();AU.master.connect(c.destination);
   AU.music=c.createGain();AU.music.connect(AU.master);AU.brass=c.createBiquadFilter();AU.brass.type='lowpass';AU.brass.frequency.value=1100;AU.brass.Q.value=.7;AU.brass.connect(AU.music);AU.fx=c.createGain();AU.fx.connect(AU.master);
@@ -10879,7 +10887,8 @@ async function updCheck(){const G=REAL||S;if(!G||!G.site||!G.build||G.build=='de
   const app=!!window.Capacitor,web=window.IF_WEB&&!app;
   el.innerHTML=`⬆ <b>A new version of Iron Feud is out</b> <span class="muted">(build ${esc(String(j.build))}${j.date?', '+esc(j.date):''})</span>
    ${web?'<button class="go" onclick="location.reload()">Reload to update</button>':`<button class="go" onclick="window.open('${esc(G.site)}downloads.html','_blank')">Get it</button>`}
-   <button class="ghost" onclick="LS.set('upd_skip',{b:'${esc(String(j.build))}'});this.parentElement.remove()">Later</button>`}catch(e){}}
+   <button class="ghost" onclick="LS.set('upd_skip',{b:'${esc(String(j.build))}'});this.parentElement.remove()">Later</button>
+   ${(j.notes||[]).length?`<details class="updn"><summary>What's new</summary><ul>${j.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}`}catch(e){}}
 setInterval(updCheck,20*60*1000);
 const ERRLOG=[];window.addEventListener('error',e=>{ERRLOG.push(`${new Date().toISOString().slice(11,19)} ${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}${e.error&&e.error.stack?'\n  '+String(e.error.stack).split('\n').slice(1,4).join('\n  '):''}`);if(ERRLOG.length>15)ERRLOG.shift();
  if(ERRLOG.length>=3&&!ERRLOG.told&&typeof toast=='function'){ERRLOG.told=1;toast('Something isn\'t working right. Menu → Send feedback includes the details.',false)}});
@@ -10913,6 +10922,25 @@ async function fbSend(how){const txt=fbText(),msg=document.getElementById('fbmsg
  sfx('select')}
 // ================================================================ the intro: a short story told over the island, with battle music
 let INTRO=null;
+// ---- the narrator: the device's own voice reads the intro (free, works offline). Deep, slow, British if it can find one.
+const VOX={v:null,ready:false};
+function voxPick(){const S2=window.speechSynthesis;if(!S2)return null;const vs=S2.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return null;
+ const score=v=>{const n=v.name;let k=0;if(/en-GB/i.test(v.lang))k+=4;if(/premium|enhanced|natural|neural|online/i.test(n))k+=6;
+  if(/Daniel|Arthur|Oliver|George|Ryan|Thomas|Alfie|Guy|Brian|Google UK English Male|Male/i.test(n))k+=5;
+  if(/Female|Samantha|Karen|Moira|Tessa|Fiona|Serena|Kate|Libby|Sonia|Martha|Victoria|Zira|Hazel|Susan/i.test(n))k-=4;
+  if(/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Fred|Junior|Ralph|Grandpa|Rocko|Eddy|Reed|Shelley|Sandy|Flo/i.test(n))k-=20;
+  if(v.localService)k+=1;return k};
+ return vs.sort((a,b)=>score(b)-score(a))[0]}
+function voxInit(){if(VOX.ready||!window.speechSynthesis)return;VOX.ready=true;const S2=speechSynthesis;VOX.v=voxPick();
+ S2.onvoiceschanged=()=>{VOX.v=voxPick()};try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;S2.speak(u)}catch(e){}}   // a silent word, so phones allow speech later
+const voxOn=()=>!!window.speechSynthesis&&OPT.voice!==false&&!OPT.mute&&OPT.master>0;
+function voxSay(txt,rate){return new Promise(res=>{if(!voxOn())return res(false);
+ try{const S2=speechSynthesis,u=new SpeechSynthesisUtterance(txt.replace(/…/g,', ').replace(/\.\.\./g,', '));if(!VOX.v)VOX.v=voxPick();if(VOX.v)u.voice=VOX.v;
+  u.lang=(VOX.v&&VOX.v.lang)||'en-GB';u.rate=rate||.86;u.pitch=.78;u.volume=Math.min(1,OPT.master/100*1.15);
+  let done=false;const fin=()=>{if(!done){done=true;voxDuck(false);res(true)}};u.onend=fin;u.onerror=fin;setTimeout(fin,(txt.length*95+2500)/(rate||.86));
+  voxDuck(true);S2.speak(u)}catch(e){res(false)}})}
+function voxStop(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}voxDuck(false)}
+function voxDuck(on){if(!AU.ctx||!AU.music)return;AU.music.gain.setTargetAtTime(OPT.music/100*.55*(on?.35:1),AU.ctx.currentTime,on?.15:.6)}
 const INTRO_LINES=[
  ['In the age before kings, the island knew one law…',0],
  ['…the Iron Crown, which bound eight peoples in peace.',1],
@@ -10924,7 +10952,7 @@ const INTRO_LINES=[
  ['…and that ruler is you.',7]];
 function cssMix(h,k){const n=parseInt(h.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v+(255-v)*k));return`rgb(${c})`}
 function introSplash(){const d=document.createElement('div');d.id='isplash';d.innerHTML='<b>IRON <i>FEUD</i></b><span>Click to begin</span>';
- const go=()=>{d.remove();document.removeEventListener('keydown',kd,true);auInit();introPlay()};const kd=e=>{e.preventDefault();go()};
+ const go=()=>{d.remove();document.removeEventListener('keydown',kd,true);auInit();voxInit();introPlay()};const kd=e=>{e.preventDefault();go()};
  d.onclick=go;document.addEventListener('keydown',kd,true);document.body.appendChild(d)}
 function introShots(){const N=S&&S.N||16,c=N/2,caps=(S.cities||[]).filter(x=>x.capital),cap=caps[0]||{x:c,y:c};
  let fight={x:c,y:c},best=1e9;const U=S.units||[];for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){const a=U[i],b=U[j];if(a.owner===b.owner)continue;const d=Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))+Math.hypot(a.x-c,a.y-c)*.05;if(d<best){best=d;fight={x:(a.x+b.x)/2,y:(a.y+b.y)/2}}}
@@ -10932,7 +10960,7 @@ function introShots(){const N=S&&S.N||16,c=N/2,caps=(S.cities||[]).filter(x=>x.c
  return[[P(c,c,34,1.15,-.3),P(c,c,24,.85,.5)],[P(c,c,20,.8,.5),P(cap.x,cap.y,11,.55,1.1)],[P(-1,c,9,.22,1.57),P(c*.4,N+1,7,.2,2.4)],
   null,[P(cap.x,cap.y,6,.35,2.6),P(cap.x,cap.y,9,.6,3.6)],[P(fight.x,fight.y,7,.3,4),P(fight.x,fight.y,5,.42,4.8)],
   [P(fight.x,fight.y,5,.3,5),P(c,c,16,.7,5.6)],[P(c,c,16,.7,5.6),P(c,c,30,1.05,6.2)]]}
-async function introPlay(){if(INTRO)return;let el=document.getElementById('intro');
+async function introPlay(){if(INTRO)return;voxInit();let el=document.getElementById('intro');
  if(!el){el=document.createElement('div');el.id='intro';el.innerHTML='<div class="vig"></div><div class="bar t"></div><div class="bar b"></div><div class="civs"></div><div class="ln"></div><div class="ttl"><b>IRON <i>FEUD</i></b><small>Eight civilizations · One island · No mercy</small></div><div class="blk"></div><button class="skip" onclick="introEnd()">Skip intro ▸</button>';document.body.appendChild(el)}
  const I=INTRO={done:false,cam:null};let wake=null;I.stop=()=>{I.done=true;if(wake)wake()};const nap=ms=>new Promise(r=>{wake=r;setTimeout(r,ms)});
  menuOpen=false;document.getElementById('menu').classList.remove('open');document.body.classList.add('intro');el.classList.add('on');
@@ -10946,12 +10974,12 @@ async function introPlay(){if(INTRO)return;let el=document.getElementById('intro
   if(txt=='CIVS'){const caps=(S.cities||[]).filter(x=>x.capital);const order=CIV_ORDER.slice(0,8);
    for(let j=0;j<order.length&&!I.done;j++){const cv=CIVS[order[j]],cp=caps[j%Math.max(1,caps.length)]||{x:S.N/2,y:S.N/2};
     camRun({tx:cp.x+.5,tz:cp.y+.5,dist:8,pitch:.5,yaw:j*.8},{tx:cp.x+.5,tz:cp.y+.5,dist:6.5,pitch:.42,yaw:j*.8+.35},1.3);
-    cv2.textContent=cv.people;cv2.style.color=cssMix(cv.color,.45);cv2.style.textShadow=`0 0 3px #000,0 0 18px #000,0 0 34px ${cv.color},0 3px 10px #000`;cv2.classList.add('on');try{introDrum(j==order.length-1)}catch(e){}await nap(1050);cv2.classList.remove('on');await nap(200)}
+    cv2.textContent=cv.people;cv2.style.color=cssMix(cv.color,.45);cv2.style.textShadow=`0 0 3px #000,0 0 18px #000,0 0 34px ${cv.color},0 3px 10px #000`;cv2.classList.add('on');try{introDrum(j==order.length-1)}catch(e){}const said=voxSay(cv.people,1.02);await nap(1050);if(voxOn())await Promise.race([said,nap(900)]);cv2.classList.remove('on');await nap(200)}
    continue}
-  const sh=shots[si]||shots[0];camRun(sh[0],sh[1],7.5);ln.textContent=txt;ln.classList.add('on');await nap(4600+txt.length*20);ln.classList.remove('on');await nap(1100)}
- if(!I.done){tt.classList.add('on');await nap(5200)}
+  const sh=shots[si]||shots[0];camRun(sh[0],sh[1],7.5);ln.textContent=txt;ln.classList.add('on');await nap(500);const said=voxSay(txt);await nap(4100+txt.length*20);if(voxOn()&&!I.done)await Promise.race([said.then(()=>nap(500)),nap(9000)]);ln.classList.remove('on');await nap(1100)}
+ if(!I.done){tt.classList.add('on');setTimeout(()=>{if(!I.done)voxSay('Iron Feud.',.8)},700);await nap(5200)}
  introEnd()}
-function introEnd(){const I=INTRO;if(!I)return;I.done=true;if(I.stop)I.stop();document.removeEventListener('keydown',I.kd,true);
+function introEnd(){const I=INTRO;if(!I)return;I.done=true;if(I.stop)I.stop();voxStop();document.removeEventListener('keydown',I.kd,true);
  const el=document.getElementById('intro');const blk=el.querySelector('.blk');blk.style.opacity='1';LS.set('introSeen',{v:1});
  setTimeout(()=>{el.classList.remove('on');el.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));document.body.classList.remove('intro');INTRO=null;menuOpenFn(true)},1300)}
 function introCam(){const I=INTRO;if(!I||!I.cam)return false;const{A,B,t0,secs}=I.cam,k=Math.min(1,(performance.now()-t0)/1000/secs),e=k*k*(3-2*k);
@@ -10973,7 +11001,7 @@ function sl(k,label,min,max,stp,fmt){const v=OPT[k];return `<div class="slider">
 function ck(k,label){return `<label class="chk"><input type="checkbox" ${OPT[k]?'checked':''} onchange="optSet('${k}',this.checked)"> ${label}</label>`}
 function optionsHTML(){const tabs=[['audio','🔊 Audio'],['graphics','🖥 Graphics'],['gameplay','🎲 Gameplay'],['controls','🎮 Controls']];
  let h=`<h2>Options</h2><p class="lead">Saved in this browser. They apply straight away.</p><div class="tabs">${tabs.map(([k,l])=>`<button class="${optTab==k?'on':''}" onclick="optTabSet('${k}')">${l}</button>`).join('')}</div>`;
- if(optTab=='audio')h+=sl('master','Master volume',0,100,1)+sl('music','Music',0,100,1)+sl('fx','Sound effects',0,100,1)+sl('amb','Nature sounds',0,100,1)+ck('mute','Mute everything')+ck('turnSound','Play a bell when it is your turn')+
+ if(optTab=='audio')h+=sl('master','Master volume',0,100,1)+sl('music','Music',0,100,1)+sl('fx','Sound effects',0,100,1)+sl('amb','Nature sounds',0,100,1)+ck('voice','Narrator voice in the intro')+ck('mute','Mute everything')+ck('turnSound','Play a bell when it is your turn')+
   `<div class="btns" style="margin-top:10px"><button class="ghost" onclick="auInit();sfx('capture')">▶ Test effects</button><button class="ghost" onclick="auInit();sfx('war')">▶ War drums</button></div>
   <div class="note">All sound is made live by the game - there are no sound files. The music is a slow tune on a lute and drum that never quite repeats. Nature sounds follow the camera: waves and gulls by the sea, birdsong over fields and woods, crickets and owls at night, rain and wind in bad weather.</div>`;
  if(optTab=='graphics')h+=`<h4>Render quality</h4>${optSeg('res',[['low','Low','fastest'],['medium','Medium'],['high','High','sharpest']])}
@@ -11189,14 +11217,14 @@ async function lobbyClaim(i){const nm=((document.getElementById('lbname')||{}).v
   if(!d.ok)return toast(d.error||'Could not take that seat',false);MP.tok=d.token;mpSave();toast('You joined the game. Good luck!',true);await poll()}catch(e){toast('Could not reach the game',false)}}
 // ---- online rooms (the host): friends anywhere join through a relay, no router settings
 function onlineHTML(){const o=(S&&S.online)||{state:'off'},st=o.state;
- if(GUEST())return `<h3 style="margin-top:14px">You're a guest</h3><div class="muted">You joined ${RELAY?'online':'over Wi-Fi'}. The host runs the game: only they can start games, load saves or change settings.</div>`;
+ if(GUEST())return olGuide(false)+`<h3 style="margin-top:14px">You're a guest</h3><div class="muted">You joined ${RELAY?'online':'over Wi-Fi'}. The host runs the game: only they can start games, load saves or change settings.</div>`;
  if(window.IF_WEB)return '';
- if(st=='on'||st=='reconnecting')return `<h3 style="margin-top:14px">🌍 Online room <b>${esc(o.room||'')}</b></h3>
+ if(st=='on'||st=='reconnecting')return olGuide(false)+`<h3 style="margin-top:14px">🌍 Online room <b>${esc(o.room||'')}</b></h3>
   <div class="invite"><code>${esc(o.link||'')}</code><button onclick="navigator.clipboard&&navigator.clipboard.writeText(${esc(JSON.stringify(o.link||''))});toast('Online invite copied',true)">Copy</button></div>
   <div class="muted">${st=='reconnecting'?'<span style="color:#fbbf24">⚠ Reconnecting to the relay…</span>':'<span style="color:#4ade80">● Open.</span> Friends anywhere open this link in their browser and pick a kingdom. It includes the access code, so only share it with friends.'}
   Keep this window open and the PC awake while you play.</div>
   <button style="margin-top:8px" onclick="onlineSet(false)">Close the room</button>`;
- return `<h3 style="margin-top:14px">🌍 Over the internet</h3><div class="muted">Open an online room and friends anywhere can join with a link - no router settings. It goes through your <b>relay</b>, a tiny free server you set up once (the README shows how, about 10 minutes).</div>
+ return olGuide(false)+`<h3 style="margin-top:14px">🌍 Over the internet</h3><div class="muted">Open an online room and friends anywhere can join with a link - no router settings. It goes through your <b>relay</b>, a tiny free server you set up once (the README shows how, about 10 minutes).</div>
   <div class="setting"><label style="display:block">Relay address <input id="relayurl" style="width:100%" placeholder="https://your-relay.onrender.com" value="${esc(o.relay||'')}"></label></div>
   <button class="go" ${st=='connecting'?'disabled':''} onclick="onlineSet(true)">${st=='connecting'?'Connecting…':'Open an online room'}</button>
   ${st=='connecting'?'<div class="muted" style="margin-top:6px">Waking the relay - a free one can take up to a minute the first time.</div>':''}
@@ -11217,10 +11245,24 @@ function seatsHTML(){const seats=(S&&S.seats)||[];if(!seats.length)return `<div 
  return `<div class="seats">${seats.map(s=>`<div class="seat ${s.you?'you':''}"><span class="sw" style="background:${s.color}"></span><b>${esc(s.name)}</b>
   <span class="muted">${s.player?esc(s.player)+(s.online?' <span style="color:#4ade80">● online</span>':' <span class="muted">○ away</span>'):'free seat'}</span>
   ${s.you?`<button onclick="seatLeave(${s.idx})">Leave</button>`:!s.player||!s.online?`<button class="go" onclick="seatClaim(${s.idx})">${s.player?'Take over':'Play this kingdom'}</button>`:''}</div>`).join('')}</div>`}
+// ---- how online play works, step by step (open the first time, folded after)
+function olGuide(open){const step=(n,t,d)=>`<li><b>${t}</b><span>${d}</span></li>`;
+ const host=[step(1,'Start a game with a seat for each friend','In <b>New game → Skirmish</b>, set your friends\' kingdoms to <b>Human</b>.'),
+  step(2,'Open an online room','Come back to <b>Play with friends</b> and press <b>Open an online room</b>. Your own kingdom is kept for you.'),
+  step(3,'Send the invite','Press <b>Copy</b> and send the link by WhatsApp, text or email. It holds the access code, so only send it to friends.'),
+  step(4,'Play','Friends show <span style="color:#4ade80">● online</span> when they\'re in. Keep the game open and your computer awake until you finish.')];
+ const join=[step(1,'Open the link','On any phone, tablet or computer. Nothing to install.'),
+  step(2,'Pick your kingdom','Type your name and tap <b>Play</b> next to a free kingdom.'),
+  step(3,'Take your turns','A bell rings when it\'s your go. Chat and emotes are in 💬. You only ever see your own kingdom.')];
+ const seen=LS.get('olguide',{s:0}).s;if(!seen)LS.set('olguide',{s:1});
+ return `<details class="olg" ${open||!seen?'open':''}><summary>📖 How online play works</summary>
+  <div class="olc"><div><h4>🏠 Hosting${window.IF_WEB?' <small>(needs the Windows or Mac version)</small>':''}</h4><ol>${host.join('')}</ol></div>
+  <div><h4>🎟 Joining</h4><ol>${join.join('')}</ol></div></div>
+  <div class="muted">Link says the game "isn't open any more"? Ask your host for a new one. If nobody has played for a while, the first join can take up to a minute.</div></details>`}
 function friendsHTML(){const inv=S&&S.invite;
  if(window.IF_WEB)return `<h2>Play with friends</h2><p class="lead">You're playing the <b>web version</b>, which runs entirely inside this page, so friends on other devices can't join it.</p>
   <div class="muted">You can still play together on <b>this</b> device: start a new game with two or more kingdoms set to <b>Human</b> and pass the device between turns.<br><br>
-  To play on separate phones and PCs, use the desktop version (<b>IronFeud.exe</b> on Windows, <b>Iron Feud.app</b> on a Mac): one person runs it, and everyone else just opens the invite link in their browser.</div>`;
+  To play on separate phones and PCs, use the desktop version (<b>IronFeud.exe</b> on Windows, <b>Iron Feud.app</b> on a Mac): one person runs it, and everyone else just opens the invite link in their browser.</div>${olGuide(true)}`;
  return `<h2>Play with friends</h2><p class="lead">Everyone plays in their own browser, on their own phone, tablet or PC. Each person takes one kingdom; you only ever see your own kingdom's view.</p>
  <div class="setting"><label>Your name <input id="mpname" maxlength="20" value="${esc(MP.name||'')}" placeholder="e.g. Sam" onchange="MP.name=this.value;mpSave()"></label></div>
  <h3>Kingdoms played by people</h3>${seatsHTML()}

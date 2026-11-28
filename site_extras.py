@@ -18,8 +18,13 @@ date = datetime.datetime.now(datetime.timezone.utc).strftime("%d %b %Y")
 rel = f"https://github.com/{repo}/releases/latest/download/"
 apk = os.path.isfile(os.path.join(site, "IronFeud-Android.apk"))
 
+notes = []
+if os.path.isfile("CHANGES.md"):   # the newest section of CHANGES.md: what's new, in players' words
+    sec = re.split(r"^## .*$", open("CHANGES.md", encoding="utf-8").read(), flags=re.M)
+    if len(sec) > 1:
+        notes = [ln.strip()[2:].strip() for ln in sec[1].splitlines() if ln.strip().startswith("- ")][:8]
 json.dump({"version": version, "build": int(build) if build.isdigit() else 0, "date": date,
-           "downloads": "downloads.html"}, open(os.path.join(site, "version.json"), "w"))
+           "notes": notes, "downloads": "downloads.html"}, open(os.path.join(site, "version.json"), "w"))
 
 
 def card(icon, title, sub, href, label, note):
@@ -58,11 +63,13 @@ h1{{font:800 34px Georgia,serif;letter-spacing:.08em;color:#e8c77a;margin:10px 0
 .i{{font-size:30px;grid-row:span 1}}.t b{{display:block;font-size:17px}}.t span{{color:#a9a290;font-size:14px}}
 .b{{background:#b8862f;color:#fff;text-decoration:none;font-weight:700;padding:10px 14px;border-radius:10px;white-space:nowrap}}.b:hover{{background:#d19a38}}
 .c p{{grid-column:1/-1;margin:6px 0 0;color:#bdb6a3;font-size:14px}}
+.n{{display:block}}.n ul{{margin:8px 0 0;padding-left:20px;color:#d6cfbb;font-size:14px}}.n li{{margin:3px 0}}
 footer{{text-align:center;color:#8a8473;font-size:13px;margin-top:26px}}footer a{{color:#e2b65a}}
 @media(max-width:480px){{.c{{grid-template-columns:40px 1fr}}.b{{grid-column:1/-1;text-align:center}}}}
 </style><main><header><img src="icon-192.png" alt=""><h1>IRON FEUD</h1>
 <div class="v">Version {html.escape(version)} · build {html.escape(build)} · {date}</div></header>
 {''.join(cards)}
+{('<div class="c n"><div class="t"><b>What&#39;s new</b></div><ul>' + ''.join(f'<li>{html.escape(x)}</li>' for x in notes) + '</ul></div>') if notes else ''}
 <footer>Found a bug or have an idea? Use <b>💬 Send feedback</b> in the game's menu.<br>
 <a href="https://github.com/{html.escape(repo)}">Source on GitHub</a></footer></main></html>"""
 open(os.path.join(site, "downloads.html"), "w", encoding="utf-8").write(page)

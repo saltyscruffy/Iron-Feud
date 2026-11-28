@@ -107,12 +107,31 @@ jobs:
                   if os.path.isdir(os.path.dirname(out)):
                       src.resize((px, px), Image.LANCZOS).save(out)
           PY
+      - name: Number this version
+        run: |
+          # each build gets a higher version number, so Android installs it over the last one
+          for f in app/android/app/build.gradle app/android/app/build.gradle.kts; do
+            [ -f "$f" ] && sed -E -i 's/versionCode( =)? [0-9]+/versionCode\1 ${{ github.run_number }}/; s/versionName( =)? "[^"]*"/versionName\1 "${{ github.run_number }}"/' "$f" && grep -E "versionCode|versionName" "$f"
+          done
       - name: Build the app
+        env: { IF_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}" }
         run: |
           cd app/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          mkdir -p ../../out && cp app/build/outputs/apk/debug/app-debug.apk ../../out/IronFeud-Android.apk
+          mkdir -p ../../out
+          if [ -n "$IF_KEY_PASSWORD" ]; then
+            # signed with Iron Feud's own key (android/ironfeud-release.p12, locked by the ANDROID_KEY_PASSWORD secret),
+            # so every new version installs over the old one and keeps the player's saves
+            ./gradlew assembleRelease --no-daemon
+            BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+            "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+            "$BT/apksigner" sign --ks ../../android/ironfeud-release.p12 --ks-key-alias ironfeud --ks-pass env:IF_KEY_PASSWORD --key-pass env:IF_KEY_PASSWORD --out ../../out/IronFeud-Android.apk aligned.apk
+            "$BT/apksigner" verify --print-certs ../../out/IronFeud-Android.apk | head -3
+          else
+            echo "::warning::ANDROID_KEY_PASSWORD isn't set, so this is a test build: players may need to uninstall before updating."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../../out/IronFeud-Android.apk
+          fi
       - uses: actions/upload-artifact@v4
         with: { name: IronFeud-Android, path: out/IronFeud-Android.apk }
 
