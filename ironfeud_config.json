@@ -1,0 +1,71 @@
+{
+  "_readme": "provider: 'bot' (free, built-in), 'anthropic', or 'openai' (any OpenAI-compatible API: OpenAI, xAI/Grok, Ollama, LM Studio, OpenRouter). api_key_env names the environment variable holding the key.",
+  "map_size": 16,
+  "villages": 8,
+  "max_days": 200,
+  "eggs": true,
+  "egg_day": 40,
+  "win_domination": true,
+  "domination_share": 60,
+  "domination_days": 10,
+  "win_wonder": true,
+  "wonder_cost": 350,
+  "wonder_days": 20,
+  "hatch_days": 12,
+  "turn_delay_seconds": 0.6,
+  "max_output_tokens": 1500,
+  "max_ai_calls_per_kingdom": 250,
+  "request_timeout_seconds": 120,
+  "allow_phones": false,
+  "siege_blocks_training": true,
+  "autosave_days": 5,
+  "mode": "standard",
+  "map_type": "continent",
+  "liege": -1,
+  "tribute_percent": 25,
+  "rebel_hold_days": 10,
+  "quests": true,
+  "vassals": true,
+  "barbarians": true,
+  "world_events": true,
+  "difficulty": "normal",
+  "seed": 0,
+  "kingdoms": [
+    {
+      "name": "Caesar",
+      "civ": "romans",
+      "color": "#b3261e",
+      "provider": "bot",
+      "model": "",
+      "base_url": "",
+      "api_key_env": ""
+    },
+    {
+      "name": "Boudica",
+      "civ": "britons",
+      "color": "#2b6cb0",
+      "provider": "bot",
+      "model": "",
+      "base_url": "",
+      "api_key_env": ""
+    },
+    {
+      "name": "Genghis Khan",
+      "civ": "mongols",
+      "color": "#e07b00",
+      "provider": "bot",
+      "model": "",
+      "base_url": "",
+      "api_key_env": ""
+    },
+    {
+      "name": "Cleopatra",
+      "civ": "egyptians",
+      "color": "#1aa39a",
+      "provider": "bot",
+      "model": "",
+      "base_url": "",
+      "api_key_env": ""
+    }
+  ]
+}

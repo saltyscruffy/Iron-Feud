@@ -1,0 +1,10 @@
+# Iron Feud online relay on Render (free plan). In Render: New > Blueprint > pick your GitHub repo.
+services:
+  - type: web
+    name: ironfeud-relay
+    runtime: python
+    plan: free
+    buildCommand: python --version
+    startCommand: python relay.py
+    healthCheckPath: /health
+    autoDeploy: true
