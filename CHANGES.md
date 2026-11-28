@@ -3,6 +3,12 @@
 The newest section is shown in the game's update notice and on the downloads page. Keep lines short and written for players.
 
 ## Latest
+- 🔨 Builders reworked: a Builder now has to stand on or next to the tile it builds on, so walk it out to the site
+- Send more Builders to a job to finish it sooner (up to 3 on one job); walls, towers and harbours now take a few days of work
+- New Builder jobs: roads (move faster), bridges over rivers, clearing forest for farms, field forts (x1.4 defence) and quick repairs to walls and towers
+- Select a Builder to see every job it can do where it stands; purple tiles on the map
+- Builders hammer away on their sites, with scaffolding and a progress bar
+- Bots build roads and forts, repair, clear forest, send crews to big jobs - and go after your Builders
 - The intro now has a narrator (turn it off in Options → Audio)
 - Sound stops when your phone locks or the game is in the background
 - Android: new versions now install over the old one and keep your games (uninstall the old app once, this time only)

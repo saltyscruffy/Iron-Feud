@@ -60,6 +60,18 @@ Good to know about the relay:
 * **IronFeud-Android**: `IronFeud-Android.apk`, an Android app version of the web game. To install it, copy it to the phone, open it, and allow installs from that app when Android asks.
 * **iPhone and iPad**: open the website in Safari, then **Share → Add to Home Screen**. It opens full screen like an app.
 
+**🔨 Builders reworked** (after the first 3.5 release)
+* A Builder must stand **on or next to** the tile it builds on (for walls and the wonder: on or next to the city). Walk it out to the site, then build. Select a Builder to see every job it can do where it stands; those tiles glow purple.
+* Each morning every Builder on a site does a day of work, up to 3 on one job. Work needed: farm, harvest, fishing hut, road and clearing 1 day; tower, camp, bridge and fort 2; walls and harbour 3; the wonder much more.
+* New jobs:
+  * **Road** (1★): moving from road to road, or from a road into a city, costs half a move. Everyone can use roads, including enemies.
+  * **Bridge** (3★, a road on a river): you can cross the river without stopping.
+  * **Clear forest** (free, in your land): makes plains for a farm, plus 1 wood.
+  * **Field fort** (3★, at most 3): your Ironling standing in it defends at x1.4. An enemy standing in it tears it down.
+  * **Repair** (1★, instant): +6 to damaged walls or +4 to a damaged tower next to the Builder. It uses the Builder's action, and doesn't work with an enemy next to it.
+* Building sites show scaffolding and a progress bar, and Builders hammer away while they work.
+* Bots do all of this too, and they like catching Builders out in the open.
+
 **📨 Feedback, crash reports and updates** (added after the first 3.5 release)
 * **Send it** in *Send feedback* delivers the note straight to the game's GitHub repository as an issue, through your relay. You'll get GitHub's usual email for each one. Save, Copy and Email still work as before.
 * If the game itself hits an error, it now pauses instead of freezing, says so, and offers **Send crash report** with the technical details. **Carry on** continues the game.

@@ -639,7 +639,13 @@ HERO_RETURN_DAYS = 15
 
 # Builders: walls, towers, farms, harvests, camps and wonders are projects that only move forward on days a Builder
 # of yours stands on site (in that city's 3x3 area, or next to the camp site) with no enemy next to it.
-BUILD_DAYS = dict(harvest=1, farm=1, wall=1, tower=1, camp=2, wonder=3, hut=1, harbour=2)
+# days of work for ONE Builder; each Builder on site adds a day of work (up to MAX_CREW of them on one job)
+BUILD_DAYS = dict(harvest=1, farm=1, wall=3, tower=2, camp=2, wonder=8, hut=1, harbour=3, road=1, bridge=2, clear=1, fort=2)
+MAX_CREW = 3
+ROAD_COST, BRIDGE_COST, CLEAR_COST, FORT_COST = 1, 3, 0, 3
+ROAD_STEP = 0.5            # a step along a road (road to road, or to a city) costs half a move
+FORT_GUARD, MAX_FORTS = 1.4, 3   # a field fort: x1.4 defence for its owner's Ironling standing in it
+REPAIR_COST, REPAIR_WALL, REPAIR_TOWER = 1, 6, 4   # a Builder next to a damaged wall or tower patches it up at once
 WONDER_STONE, WONDER_IRON = 8, 4   # materials a wonder needs on a 16x16 map (more on bigger maps)
 
 
@@ -648,7 +654,7 @@ def wonder_terms(cfg):
     n = int(cfg.get("map_size", 16))
     m = max(1.0, (n / 16) ** 0.85)
     return dict(cost=int(round(int(cfg["wonder_cost"]) * m / 10) * 10), stone=int(round(WONDER_STONE * m)),
-                iron=int(round(WONDER_IRON * m)), hold=int(cfg["wonder_days"]) + max(0, (n - 16) * 3 // 4), build=4 + n // 10)
+                iron=int(round(WONDER_IRON * m)), hold=int(cfg["wonder_days"]) + max(0, (n - 16) * 3 // 4), build=7 + n // 6)
 SCOUT_WOOD = 1
 HEAL_MIN, HEAL_MAX = 0.25, 0.9   # a monk heals this share of the patient's full health (random)
 ARMY_CAP_BASE = 12        # hard troop limit: 12 + the map size (28 on a 16x16 map) ...
@@ -869,6 +875,9 @@ class Game:
         self.upos, self.tpos, self.cpos = {}, {}, {}
         self.resources = {}   # (x,y) -> {"kind": fruit/fish/ore, "done": harvested?}
         self.farms = set()    # (x,y) tiles with a farm
+        self.roads = set()    # (x,y) tiles with a road (a road on a river is a bridge)
+        self.forts = {}       # (x,y) -> owner of a field fort
+        self.works = {}       # (x,y) -> road/bridge/clear/fort being built: dict(kind, owner, left, total)
         self.ruins = set()    # (x,y) unexplored ruins
         self.next_tower_id = 1
         self.win_reason = None
@@ -966,6 +975,9 @@ class Game:
             egg=self.egg, events=self.events[-400:], kingdoms=kings,
             resources=[[p[0], p[1], r["kind"], r["done"]] for p, r in self.resources.items()],
             farms=sorted([list(p) for p in self.farms]), ruins=sorted([list(p) for p in self.ruins]),
+            roads=sorted([list(p) for p in getattr(self, "roads", ())]),
+            forts=sorted([[p[0], p[1], o] for p, o in getattr(self, "forts", {}).items()]),
+            works=sorted([dict(w, x=p[0], y=p[1]) for p, w in getattr(self, "works", {}).items()], key=lambda w: (w["x"], w["y"])),
             diplomacy=self.dip_save(), quest_state=self.quest_save(), wild=self.wild_save(), eco=self.eco_save(),
             history=getattr(self, "history", [])[-1000:], moments=getattr(self, "moments", []),
             replay=getattr(self, "replay", None), hill=getattr(self, "hill", None), fresh=getattr(self, "fresh", False),
@@ -1009,6 +1021,9 @@ class Game:
         g.events = list(d["events"])
         g.resources = {(x, y): dict(kind=kind, done=done) for x, y, kind, done in d.get("resources", [])}
         g.farms = {tuple(p) for p in d.get("farms", [])}
+        g.roads = {tuple(p) for p in d.get("roads", [])}
+        g.forts = {(x, y): o for x, y, o in d.get("forts", [])}
+        g.works = {(w["x"], w["y"]): {k2: v for k2, v in w.items() if k2 not in ("x", "y")} for w in d.get("works", [])}
         g.ruins = {tuple(p) for p in d.get("ruins", [])}
         g.kingdoms = []
         for i, kd in enumerate(d["kingdoms"]):
@@ -1433,14 +1448,19 @@ class Game:
         return None
 
     # ---- builders and projects
+    def builders_on_site(self, i, pos, used=()):
+        """Builders of kingdom i standing on or right next to the job's tile (not just somewhere in the city's area)."""
+        pos = tuple(pos)
+        return [u for u in sorted(self.units_of(i), key=lambda u: u["id"])
+                if UNIT_TYPES[u["type"]].get("builder") and u["id"] not in used and cheb((u["x"], u["y"]), pos) <= 1]
+
     def builder_on_site(self, i, c, pos, used=()):
-        for u in sorted(self.units_of(i), key=lambda u: u["id"]):
-            if not UNIT_TYPES[u["type"]].get("builder") or u["id"] in used:
-                continue
-            q = (u["x"], u["y"])
-            if (c is not None and cheb(q, (c["x"], c["y"])) <= 1) or cheb(q, tuple(pos)) <= 1:
-                return u
-        return None
+        b = self.builders_on_site(i, pos, used)
+        return b[0] if b else None
+
+    def crew_at(self, i, pos, used):
+        """The Builders who can work this job today (up to MAX_CREW, none with an enemy next to them)."""
+        return [b for b in self.builders_on_site(i, pos, used) if not self._besieged(b)][:MAX_CREW]
 
     def _besieged(self, u):
         return any(self.hostile(o["owner"], u["owner"]) and cheb((o["x"], o["y"]), (u["x"], u["y"])) <= 1
@@ -1469,7 +1489,7 @@ class Game:
                 pr = c["project"]
                 return f"{c['name']} is already building a {pr['kind']} ({pr['left']} days of work left)"
             if not self.builder_on_site(i, c, pos):
-                return "you need a Builder standing in this city's area to build here"
+                return "a Builder has to stand on or next to the site"
             k["stars"] -= cost
             c["project"] = dict(kind="camp", at=list(pos), left=BUILD_DAYS["camp"], total=BUILD_DAYS["camp"], owner=i)
         else:
@@ -1479,6 +1499,165 @@ class Game:
             k["stars"] -= cost
             s["build"] = dict(owner=i, left=BUILD_DAYS["camp"], total=BUILD_DAYS["camp"])
         self.log(f"🔨 {k['name']} started a {SITES[s['kind']]['name'].lower()} at {list(pos)}.", (i,))
+        return None
+
+    def work_block(self, i, kind, pos):
+        """Why a road, bridge, clearing or fort can't be started here (None if it can). Returns (error, kind, cost)."""
+        if not self.inb(pos):
+            return "off the map", kind, 0
+        t = self.terrain[pos[1]][pos[0]]
+        if kind in ("road", "bridge"):
+            kind = "bridge" if t == RIVER else "road"
+        if not self.passable(pos, False) or t in (WATER, MOUNTAIN):
+            return "only on land you can walk on", kind, 0
+        if self.city_at(pos):
+            return "not on a city", kind, 0
+        a = self.area_of.get(pos)
+        if a is not None and a["owner"] is not None and a["owner"] != i:
+            return f"that's {self.kingdoms[a['owner']]['name']}'s land", kind, 0
+        o = self.unit_at(pos)
+        if o and o["owner"] != i:
+            return "an enemy stands there", kind, 0
+        if pos in getattr(self, "works", {}):
+            return f"a {self.works[pos]['kind']} is already being built there", kind, 0
+        if kind in ("road", "bridge"):
+            if pos in self.roads:
+                return "there's already a road", kind, 0
+            return None, kind, BRIDGE_COST if kind == "bridge" else ROAD_COST
+        if kind == "clear":
+            if t != FOREST:
+                return "only forest can be cleared", kind, 0
+            if a is None or a["owner"] != i:
+                return "clear forest inside your own cities' land", kind, 0
+            if pos in self.resources or pos in self.sites or self.tower_at(pos):
+                return "something stands there", kind, 0
+            return None, kind, CLEAR_COST
+        if kind == "fort":
+            if pos in self.forts:
+                return "there's already a fort", kind, 0
+            if pos in self.farms or pos in self.sites or pos in self.huts or pos in self.harbours or self.tower_at(pos):
+                return "that tile is already used", kind, 0
+            if sum(1 for o2 in self.forts.values() if o2 == i) + sum(1 for w in self.works.values() if w["owner"] == i and w["kind"] == "fort") >= MAX_FORTS:
+                return f"at most {MAX_FORTS} forts", kind, 0
+            return None, kind, FORT_COST
+        return f"cannot build {kind}", kind, 0
+
+    def _start_work(self, i, kind, pos):
+        if not hasattr(self, "works"):
+            self.works, self.roads, self.forts = {}, set(), {}
+        err, kind, cost = self.work_block(i, kind, pos)
+        if err:
+            return err
+        if not self.builder_on_site(i, None, pos):
+            return "a Builder has to stand on or next to the site"
+        k = self.kingdoms[i]
+        if k["stars"] < cost:
+            return f"a {kind} costs {cost} stars"
+        k["stars"] -= cost
+        days = BUILD_DAYS[kind]
+        self.works[pos] = dict(kind=kind, owner=i, left=days, total=days, crew=0)
+        self.log(f"🔨 {k['name']} started a {kind} at {list(pos)} ({days} day{'s' if days > 1 else ''} of Builder work).", (i,))
+        return None
+
+    def builder_jobs(self, u):
+        """Everything this Builder could start or help with from where it stands: each job's tile must be on or next to it."""
+        i = u["owner"]
+        k = self.kingdoms[i]
+        here = (u["x"], u["y"])
+        out = []
+
+        def add(kind, q, cost, err=None, work=None, label=None):
+            out.append(dict(kind=kind, x=q[0], y=q[1], cost=cost, work=work if work is not None else BUILD_DAYS.get(kind, 1),
+                            label=label or kind, block=err or (None if k["stars"] >= cost else f"needs {cost} stars")))
+        if self.afloat(u):
+            return out
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                q = (here[0] + dx, here[1] + dy)
+                if not self.inb(q):
+                    continue
+                c = self.city_at(q)
+                if c and c["owner"] == i:
+                    if 0 < c["wall"] < self.wall_max(i):
+                        add("repair", q, REPAIR_COST, "already worked today" if u["acted"] else
+                            "an enemy is next to the Builder" if self._besieged(u) else None, 0, f"repair walls (+{REPAIR_WALL})")
+                    if not c.get("project"):
+                        if c["wall"] < self.wall_max(i):
+                            add("wall", q, WALL_COST, label="build walls" if c["wall"] <= 0 else "rebuild walls (full)")
+                        if self.cfg.get("win_wonder") and c["capital_of"] == i and not c.get("wonder"):
+                            wt = wonder_terms(self.cfg)
+                            add("wonder", q, wt["cost"], None if k["res"]["stone"] >= wt["stone"] and k["res"]["iron"] >= wt["iron"]
+                                else f"needs {wt['stone']} stone and {wt['iron']} iron", wt["build"], "WONDER")
+                    continue
+                tw = self.tower_at(q)
+                if tw and tw["owner"] == i and tw["hp"] < TOWER_HP:
+                    add("repair", q, REPAIR_COST, "already worked today" if u["acted"] else None, 0, f"repair tower (+{REPAIR_TOWER})")
+                ca = self.area_of.get(q)
+                cr = self.city_reaching(q)
+                mine_area = ca is not None and ca["owner"] == i
+                busy = lambda cc: cc is not None and cc.get("project")
+                if mine_area and not busy(ca) and q != (ca["x"], ca["y"]) and self.passable(q, False) \
+                        and self.terrain[q[1]][q[0]] != RIVER and not self.unit_at(q) and not self.tower_at(q) \
+                        and q not in self.farms and q not in self.resources and q not in self.sites and q not in self.huts \
+                        and q not in self.harbours and len(self.towers_in(ca)) < MAX_TOWERS_PER_CITY:
+                    add("tower", q, TOWER_COST)
+                if cr is not None and cr["owner"] == i and not busy(cr):
+                    res = self.resources.get(q)
+                    if res and not res["done"]:
+                        add("harvest", q, RESOURCES[res["kind"]]["cost"], label=f"harvest {res['kind']}")
+                    if self.terrain[q[1]][q[0]] == PLAINS and q not in self.farms and q not in self.resources \
+                            and q not in self.sites and q not in self.huts and q not in self.harbours and not self.tower_at(q) \
+                            and q not in self.ruins and q not in self.works:
+                        add("farm", q, FARM_COST)
+                if mine_area and not busy(ca):
+                    if not self.hut_spot_ok(i, q):
+                        add("hut", q, HUT_COST, label="fishing hut")
+                    if not self.harbour_spot_ok(i, q):
+                        add("harbour", q, HARBOUR_COST)
+                st = self.sites.get(q)
+                if st and not st["camp"] and not st.get("build"):
+                    sc = self.site_city(q)
+                    if sc is None or (sc["owner"] == i and not busy(sc)):
+                        add("camp", q, SITES[st["kind"]]["cost"], label=SITES[st["kind"]]["name"].lower())
+                for kind in ("road", "clear", "fort"):
+                    err, kk, cost = self.work_block(i, kind, q)
+                    if not err:
+                        add(kk, q, cost, label={"road": "road", "bridge": "bridge", "clear": "clear forest", "fort": "field fort"}[kk])
+        return out
+
+    def act_repair(self, u, pos):
+        """A Builder patches up a damaged wall or tower right next to it: costs 1 star and its action today."""
+        i = u["owner"]
+        if not UNIT_TYPES[u["type"]].get("builder"):
+            return "only a Builder can repair"
+        if u["acted"]:
+            return "this Builder already worked today"
+        try:
+            pos = (int(pos[0]), int(pos[1]))
+        except (TypeError, ValueError, IndexError):
+            return "repair needs a tile [x,y]"
+        if cheb((u["x"], u["y"]), pos) > 1:
+            return "the Builder has to stand on or next to it"
+        if self._besieged(u):
+            return "an enemy is right next to the Builder"
+        k = self.kingdoms[i]
+        if k["stars"] < REPAIR_COST:
+            return f"a repair costs {REPAIR_COST} star"
+        c = self.city_at(pos)
+        tw = self.tower_at(pos)
+        if c and c["owner"] == i and 0 < c["wall"] < self.wall_max(i):
+            c["wall"] = min(self.wall_max(i), c["wall"] + REPAIR_WALL)
+            what = f"the walls of {c['name']} ({c['wall']}/{self.wall_max(i)})"
+        elif tw and tw["owner"] == i and tw["hp"] < TOWER_HP:
+            tw["hp"] = min(TOWER_HP, tw["hp"] + REPAIR_TOWER)
+            what = f"the tower at {list(pos)} ({tw['hp']}/{TOWER_HP})"
+        elif c and c["owner"] == i and c["wall"] <= 0:
+            return "these walls are gone: build new ones (wall)"
+        else:
+            return "nothing of yours to repair there"
+        k["stars"] -= REPAIR_COST
+        u["acted"] = u["moved"] = True
+        self.log(f"🔧 {k['name']} repaired {what}.", (i,))
         return None
 
     def _finish_project(self, c, pr):
@@ -1544,11 +1723,13 @@ class Game:
                 c["project"] = None   # the city changed hands: the work is lost
                 continue
             if pr["left"] > 0:
-                b = self.builder_on_site(pr["owner"], c, pr["at"], used)
-                if not b or self._besieged(b):
+                crew = self.crew_at(pr["owner"], pr["at"], used)
+                if not crew:
+                    pr["crew"] = 0
                     continue
-                used.add(b["id"])
-                pr["left"] -= 1
+                used.update(b["id"] for b in crew)
+                pr["crew"] = len(crew)
+                pr["left"] = max(0, pr["left"] - len(crew))
             if pr["left"] <= 0 and self._finish_project(c, pr):
                 c["project"] = None
         for p, s in self.sites.items():
@@ -1559,18 +1740,54 @@ class Game:
             if not self.kingdoms[i]["alive"]:
                 s["build"] = None
                 continue
-            b = self.builder_on_site(i, None, p, used)
-            if not b or self._besieged(b):
+            crew = self.crew_at(i, p, used)
+            if not crew:
                 continue
             o = self.unit_at(p)
             if o and o["owner"] != i:
                 continue
-            used.add(b["id"])
-            pr["left"] -= 1
+            used.update(b["id"] for b in crew)
+            pr["left"] = max(0, pr["left"] - len(crew))
             if pr["left"] <= 0:
                 s.update(camp=True, owner=i, build=None)
                 self.log(f"⛏ {self.kingdoms[i]['name']} opened a {SITES[s['kind']]['name'].lower()} at {list(p)} "
                          f"(+1 {SITES[s['kind']]['res']} a day).", (i,))
+        for p, f in sorted(getattr(self, "forts", {}).items()):   # an enemy standing in a fort pulls it down
+            o = self.unit_at(p)
+            if o and self.hostile(o["owner"], f):
+                del self.forts[p]
+                self.log(f"🔥 {self.kingdoms[o['owner']]['name']} tore down a fort of {self.kingdoms[f]['name']} at {list(p)}.", (o["owner"], f))
+        for p, w in sorted(getattr(self, "works", {}).items()):   # roads, bridges, clearings and forts out in the field
+            i = w["owner"]
+            if not self.kingdoms[i]["alive"]:
+                del self.works[p]
+                continue
+            o = self.unit_at(p)
+            if o and o["owner"] != i:
+                w["crew"] = 0
+                continue
+            crew = self.crew_at(i, p, used)
+            w["crew"] = len(crew)
+            if not crew:
+                continue
+            used.update(b["id"] for b in crew)
+            w["left"] = max(0, w["left"] - len(crew))
+            if w["left"] > 0:
+                continue
+            del self.works[p]
+            k = self.kingdoms[i]
+            if w["kind"] in ("road", "bridge"):
+                self.roads.add(p)
+                self.log(("🌉 " if w["kind"] == "bridge" else "🛤 ") + f"{k['name']} finished a {w['kind']} at {list(p)}.", (i,))
+            elif w["kind"] == "clear":
+                if self.terrain[p[1]][p[0]] == FOREST:
+                    self.terrain[p[1]][p[0]] = PLAINS
+                    k["res"]["wood"] = k["res"].get("wood", 0) + 1
+                    self.log(f"🪓 {k['name']} cleared the forest at {list(p)} (+1 wood): open ground for a farm.", (i,))
+            elif w["kind"] == "fort":
+                if sum(1 for o2 in self.forts.values() if o2 == i) < MAX_FORTS and not self.city_at(p):
+                    self.forts[p] = i
+                    self.log(f"🪵 {k['name']} finished a field fort at {list(p)}.", (i,))
 
     def _sites_day(self):
         for p, s in sorted(self.sites.items()):
@@ -4652,13 +4869,15 @@ class Game:
                 o = self.unit_at(n)
                 if o and o["owner"] != u["owner"]:
                     continue
-                c = used[p] + (ICE_STEP if t == ICE and not flying else 2 if slow and t == FOREST else 1)
+                road = not flying and n in self.roads and (p in self.roads or self.city_at(p)) or \
+                    (not flying and p in self.roads and self.city_at(n))
+                c = used[p] + (ROAD_STEP if road else ICE_STEP if t == ICE and not flying else 2 if slow and t == FOREST else 1)
                 if c > mv:
                     if used[p] > 0:
                         continue
                     c = mv          # the first step is always allowed (it uses up the whole move)
-                if not flying and t == RIVER:
-                    c = mv          # rivers stop movement
+                if not flying and t == RIVER and n not in self.roads:
+                    c = mv          # rivers stop movement (a bridge doesn't)
                 if n in used and used[n] <= c:
                     continue
                 used[n] = c
@@ -4679,6 +4898,8 @@ class Game:
         if self.afloat(u):
             return BOAT_DEFENCE
         b = FOREST_COVER if self.terrain[p[1]][p[0]] == FOREST else 1.0
+        if getattr(self, "forts", {}).get(p) == u["owner"]:
+            b = max(b, FORT_GUARD)
         a = self.area_of.get(p)
         if a and a["owner"] == u["owner"]:
             b = max(b, HOME_GROUND)
@@ -4954,6 +5175,10 @@ class Game:
             return "build needs a tile: \"city\": [x,y] or \"at\": [x,y]"
         if kind == "camp":
             return self._start_camp(i, pos)
+        if kind in ("road", "bridge", "clear", "fort"):
+            return self._start_work(i, kind, pos)
+        if kind == "repair":
+            return "repair is a Builder's own order: {\"unit\": id, \"repair\": [x,y]}"
         if kind == "wall":
             c = self.city_at(pos)
             if not c or c["owner"] != i:
@@ -5031,7 +5256,8 @@ class Game:
         if pr:
             return f"{c['name']} is already building a {pr['kind']} ({pr['left']} days of work left)"
         if not self.builder_on_site(i, c, pos):
-            return f"you need a Builder standing in the area of {c['name']} to build there (train one for {UNIT_TYPES['builder']['cost']} stars)"
+            return (f"a Builder has to stand on or next to {list(pos)} to build there"
+                    + ("" if any(UNIT_TYPES[u2["type"]].get("builder") for u2 in self.units_of(i)) else f" (train one for {UNIT_TYPES['builder']['cost']} stars)"))
         if k["stars"] < cost:
             return f"a {kind} costs {cost} stars"
         k["stars"] -= cost
@@ -5672,6 +5898,10 @@ class Game:
             win_reason=self.win_reason, victory=self.victory_watch(),
             resources=[dict(x=p[0], y=p[1], kind=r["kind"], done=r["done"]) for p, r in self.resources.items()],
             farms=[list(p) for p in self.farms], ruins=[list(p) for p in self.ruins],
+            roads=sorted([list(p) for p in getattr(self, "roads", ())]),
+            forts=[dict(x=p[0], y=p[1], owner=o) for p, o in sorted(getattr(self, "forts", {}).items())],
+            works=[dict(x=p[0], y=p[1], kind=w["kind"], owner=w["owner"], left=w["left"], total=w["total"], crew=w.get("crew", 0))
+                   for p, w in sorted(getattr(self, "works", {}).items())],
             food=[self.food(k["idx"]) for k in self.kingdoms], caps=[self.unit_cap(k["idx"]) for k in self.kingdoms],
             rules=dict(turn_timer=int(self.cfg.get("turn_timer") or 0), eggs=bool(self.cfg.get("eggs")), domination=bool(self.cfg.get("win_domination")),
                        domination_share=self.cfg["domination_share"], domination_days=self.cfg["domination_days"],
@@ -5755,6 +5985,9 @@ class Game:
         ex = k["explored"]
         st["resources"] = [r for r in st["resources"] if (r["x"], r["y"]) in ex]
         st["farms"] = [p for p in st["farms"] if tuple(p) in ex]
+        st["roads"] = [p for p in st.get("roads", []) if tuple(p) in ex]
+        st["forts"] = [f for f in st.get("forts", []) if (f["x"], f["y"]) in ex]
+        st["works"] = [w for w in st.get("works", []) if (w["x"], w["y"]) in vis or w["owner"] == i]
         st["ruins"] = [p for p in st["ruins"] if tuple(p) in ex]
         st["camps"] = [c2 for c2 in st["camps"] if (c2["x"], c2["y"]) in ex]
         st["sites"] = [s2 for s2 in st["sites"] if (s2["x"], s2["y"]) in ex]
@@ -5839,6 +6072,7 @@ class Game:
                                          for q in sorted(self.sites) if s.get("builder") and cheb(q, here) <= 1
                                          and not self.sites[q]["camp"] and not self.sites[q].get("build")
                                          and self.site_city(q) is None], boards=boards,
+                                  jobs=self.builder_jobs(u) if s.get("builder") else [],
                                   boarding=[dict(x=t["x"], y=t["y"], odds=round(self.board_odds(u, t) * 100))
                                             for t in self.boarding_targets(u)])
         for sh in self.units_of(i):   # troops aboard warships can only land, on free land next to the ship
@@ -5876,7 +6110,8 @@ class Game:
                      and not self.unit_at(q) and not self.tower_at(q)]
             sieged = any(self.hostile(u["owner"], i) and cheb(p, (u["x"], u["y"])) <= 1 for u in self.units.values())
             built = bool(c.get("project"))
-            bld = self.builder_on_site(i, c, p)
+            bld = any(UNIT_TYPES[u2["type"]].get("builder") and ((u2["x"], u2["y"]) in c["area"] or cheb((u2["x"], u2["y"]), p) <= 1)
+                      for u2 in self.units_of(i))
             cities_me.append(dict(
                 x=c["x"], y=c["y"], name=c["name"], capital=c["capital_of"] == i, wall=c["wall"],
                 can_train=c.get("trained_day") != self.day and not self.unit_at(p) and len(self.units_of(i)) < self.unit_cap(i)
@@ -5885,7 +6120,8 @@ class Game:
                 trained=c.get("trained_day") == self.day, occupied=bool(self.unit_at(p)), built=built,
                 can_wall=not built and c["wall"] < self.wall_max(i) and not sieged, sieged=sieged, wallmax=self.wall_max(i),
                 builder=bool(bld), project=(dict(kind=c["project"]["kind"], at=c["project"]["at"], left=c["project"]["left"],
-                                                  total=c["project"]["total"]) if c.get("project") else None),
+                                                  total=c["project"]["total"],
+                                                  crew=len(self.builders_on_site(i, c["project"]["at"])[:MAX_CREW])) if c.get("project") else None),
                 hut_spots=[dict(x=q[0], y=q[1], kind=self.hut_kind(q)) for q in c["area"] if not self.hut_spot_ok(i, q)] if not built else [],
                 harbour_spots=[list(q) for q in c["area"] if not self.harbour_spot_ok(i, q)] if not built else [],
                 harbour=self.harbour_of(c), warship_block=self.train_block(i, "warship", c),
@@ -6026,6 +6262,10 @@ class Game:
                     + (", BUILDER: can't fight or capture" if s.get("builder") else "") + ")")
             if u.get("relic"):
                 line += f" CARRIES {RELICS[u['relic']]['name'].upper()} ({RELICS[u['relic']]['gives']})"
+            if s.get("builder"):
+                jb = [j for j in self.builder_jobs(u) if not j["block"]]
+                if jb:
+                    line += " | can start here: " + ", ".join(f"{j['kind']} [{j['x']},{j['y']}] {j['cost']}*" for j in jb[:12])
             if self.hold_of(u):
                 cg = u.get("cargo") or []
                 line += f"\n     ABOARD ({len(cg)}/{self.hold_of(u)}): " + (", ".join(
@@ -6077,7 +6317,7 @@ class Game:
             line = (f"  [{c['x']},{c['y']}] {c['name']}{' (CAPITAL)' if c['capital_of'] == i else ''}: "
                     f"walls {c['wall']}/{self.wall_max(i)}, towers {len(tw)}/{MAX_TOWERS_PER_CITY}"
                     + (f", BUILDING {pr['kind']} at {pr['at']} ({pr['left']} days of work left)" if pr else "")
-                    + (", a Builder is here" if self.builder_on_site(i, c, (c["x"], c["y"])) else ", NO BUILDER HERE")
+                    + (f", {len(self.builders_on_site(i, pr['at']))} Builder(s) on site" if pr else "")
                     + (", HAS YOUR WONDER" if c.get("wonder") else "")
                     + (" at " + " ".join("[%d,%d]" % (t["x"], t["y"]) for t in tw) if tw else "")
                     + ("; city tile occupied (cannot train)" if self.unit_at((c['x'], c['y'])) else ""))
@@ -6222,14 +6462,15 @@ RULES
   defender 4 (hp15 atk1 def3 move1 range1), knight 5 (hp12 atk3 def1 move2 range1),
   horseman 4 (hp14 atk2 def2 move3 range1 - a warrior on a horse: rides far, fights like a warrior).
 - CITY AREA: the 3x3 block around each city belongs to it.
-  WALLS ({wc} stars, on a city tile): {wh} hp. While walls stand, enemies cannot enter or capture the city, and your units inside get +1.0 defence. Enemies break walls by attacking the city tile when nobody is inside it. Repairing damaged walls costs {wc} again, and is impossible while an enemy unit is next to the city (siege).
+  WALLS ({wc} stars, on a city tile): {wh} hp. While walls stand, enemies cannot enter or capture the city, and your units inside get +1.0 defence. Enemies break walls by attacking the city tile when nobody is inside it. A Builder next to the city can patch damaged walls (repair, 1 star) or rebuild them fully ({wc} stars); neither works while an enemy unit is next to the city (siege).
   TOWERS ({tc} stars, on a free tile in your city area, max {mt} per city): {th} hp, block the tile, and automatically shoot the weakest enemy within {tr} tiles at the end of your turn. Attack an enemy tower's tile to damage it. Towers change sides when their city is captured.
   RESOURCES: fruit, fish (in water) and ore lie next to some cities. A city can harvest one in the 3x3 block around it, once:
   {"build": "harvest", "at": [x,y]} - fruit costs 2 stars (+1 food), fish 3 (+1 food), ore 4 (+1 star/day).
   FARMS: {"build": "farm", "at": [x,y]} on an open plains tile next to your city, 3 stars, +1 food.
   FISHING HUTS: {"build": "hut", "at": [x,y]} on a shore tile in your city area, 2 stars, max 2 per city. Next to fish: +1 food every day. Next to water without fish: a 50/50 chance of +1 food each day. Away from water: nothing.
   FOOD raises your troop limit: 4 + 2 per city + food, never more than the HARD LIMIT of {acb} + the map size (max {mb} Builders). If you have more Ironlings than the limit, Ironlings away from home lose health every day.
-  BUILDERS (2 stars, hp8, can't fight or capture): every build - walls, towers, harvests, farms, camps, the wonder - is a PROJECT that needs one of your Builders standing in that city's 3x3 area (or next to the spot). You pay when it starts; it moves on one day each morning while the Builder is still there with no enemy next to it (harvest/farm/wall/tower 1 day, camp 2, wonder 3). One project per city at a time. Keep Builders safe.
+  BUILDERS (2 stars, hp8, can't fight or capture): every build is a PROJECT that needs a Builder standing ON or RIGHT NEXT TO the tile being built (walls and the wonder: on or next to the city tile). Walk the Builder there first, then order the build. You pay when it starts. Each morning every Builder on site (up to 3 on one job, none with an enemy next to it) does one day of work, so more Builders finish sooner. Work needed: harvest/farm/hut/road/clear 1 day, tower/camp/bridge/fort 2, wall/harbour 3, the wonder much more. One city project per city at a time; roads, clearings and forts don't count against it. Enemies love to catch Builders out in the open.
+  MORE BUILDER JOBS: {"build": "road", "at": [x,y]} 1 star - moving from road to road (or road to city) costs half a move; on a river it becomes a BRIDGE (3 stars, 2 days) that lets you cross without stopping. {"build": "clear", "at": [x,y]} free - turns forest in your city area into plains (+1 wood), ready for a farm. {"build": "fort", "at": [x,y]} 3 stars, max 3 - your Ironling standing in it defends x1.4; an enemy standing on it tears it down. {"unit": builder_id, "repair": [x,y]} 1 star, instant - adds 6 to damaged walls or 4 to a damaged tower next to the Builder (uses its action; not with an enemy next to it).
   RESOURCE SITES: lumber (wood), quarries (stone) and iron mines (rare, out in the wild). {"build": "camp", "at": [x,y]} with a Builder there: lumber/quarry 2 stars, mine 4. A camp gives 1 of its resource every day. Camps in a city's area belong to that city; camps in the wild are taken by standing an Ironling on them. A kingdom with harvested ore also gets 1 iron every 3 days; burning a barbarian camp gives 2 iron.
   RESEARCH (one a day, {"research": "weapons"}): weapons wood>stone>iron>steel and armour cloth>leather>chain>plate (+0.5 attack / +0.5 defence for ALL your Ironlings per tier), masonry (stone walls, 24 hp), farming (farms give 2 food), stables (needed for horsemen and knights; each knight also costs 1 iron). Costs are listed under your stockpile: +3 stars per step for every city beyond your third, and half price for a tier another kingdom already knows.
 - SEAS: research Sailing, then a Builder can raise a HARBOUR ({"build": "harbour", "at": [x,y]}, 5 stars, a shore tile in your city area, one per city). Any trooper standing on your harbour - or on any shore tile in the area of a city that has your harbour - can sail out onto the water: in a boat it moves 3 tiles over water and may step ashore anywhere, but defends at x0.6. A city with a harbour can train WARSHIPS ({"train": "warship", "city": [x,y]}, 6 stars + 2 wood: hp18 atk3 def2.5, sails 3, shoots 2 tiles, never leaves the water) and SCOUT SHIPS ({"train": "scout_ship", "city": [x,y]}, 4 stars + 1 wood: hp10, no attack, def1, sails 5, sees 4 tiles - chart the sea and find enemy coasts). Warships sink boats full of troops easily, so escort your landings. Small islands out at sea hide ruins with pirate hoards.
@@ -6658,7 +6899,8 @@ def bot_orders(game, i):
             return None
         enemies = [t for t in game.units.values() if game.hostile(t["owner"], i) and cheb(pos, (t["x"], t["y"])) <= s["rng"]]
         if enemies:
-            t = min(enemies, key=lambda t: (t["hp"] > s["atk"] * 2, t["hp"], game.rng.random()))   # random tie-break: no seat favoured
+            working = lambda t: UNIT_TYPES[t["type"]].get("builder") and not game.city_at((t["x"], t["y"]))   # a Builder out on a site
+            t = min(enemies, key=lambda t: (t["hp"] > s["atk"] * 2, not working(t), t["hp"], game.rng.random()))   # random tie-break: no seat favoured
             return [t["x"], t["y"]]
         tws = [t for t in game.towers.values() if game.hostile(t["owner"], i) and cheb(pos, (t["x"], t["y"])) <= s["rng"]]
         if tws:
@@ -7017,10 +7259,22 @@ def bot_orders(game, i):
             continue
         danger = threat_at(p, 4)
         wonder_home = bool(c.get("wonder"))
-        if c["wall"] < game.wall_max(i) and (danger or wonder_home or (c["capital_of"] == i and stars > 20)) \
+        for tw in game.towers_in(c):   # patch up damaged towers
+            if tw["hp"] <= TOWER_HP - REPAIR_TOWER:
+                jobs.append(dict(kind="repair", at=(tw["x"], tw["y"]), city=c, pri=1, cost=REPAIR_COST))
+        if 0 < c["wall"] <= game.wall_max(i) - REPAIR_WALL // 2:
+            jobs.append(dict(kind="repair", at=p, city=c, pri=0 if danger else 2, cost=REPAIR_COST))
+        if c["wall"] <= 0 and (danger or wonder_home or (c["capital_of"] == i and stars > 20)) \
                 and not (game.unit_at(p) or {}).get("owner", i) != i:
             jobs.append(dict(kind="wall", at=p, city=c, pri=0 if danger or wonder_home else 3, cost=WALL_COST))
             continue
+        if danger and stars >= FORT_COST + 4 and sum(1 for o2 in game.forts.values() if o2 == i) < MAX_FORTS and foes:
+            ring = [(p[0] + dx, p[1] + dy) for dx, dy in NEIGH8]
+            ring = [q for q in ring if not game.work_block(i, "fort", q)[0] and q not in reserved
+                    and game.terrain[q[1]][q[0]] != RIVER]
+            if ring:
+                q = min(ring, key=lambda q: (min(cheb(q, (t["x"], t["y"])) for t in foes), q))
+                jobs.append(dict(kind="fort", at=q, city=c, pri=2, cost=FORT_COST, field=True))
         spots = [q for q in c["area"] if q != p and game.passable(q, False) and not game.unit_at(q)
                  and not game.tower_at(q) and q not in reserved and q not in game.farms and q not in game.resources
                  and q not in game.sites]
@@ -7051,6 +7305,10 @@ def bot_orders(game, i):
               and q not in game.resources and q not in game.sites and q not in game.huts and not game.tower_at(q)]
         if fs and near_cap:
             jobs.append(dict(kind="farm", at=min(fs), city=c, pri=4, cost=FARM_COST))
+        elif near_cap and not fs:   # no open ground left: clear some forest for the next farm
+            fo = [q for q in game.reach_of(c) if not game.work_block(i, "clear", q)[0] and q not in reserved]
+            if fo:
+                jobs.append(dict(kind="clear", at=min(fo), city=c, pri=4, cost=CLEAR_COST, field=True))
     if lvl.get("sailing") and not any(game.harbour_of(c) for c in my_cities) and stars >= HARBOUR_COST + 4:
         for c in sorted(my_cities, key=lambda c: c["capital_of"] != i):
             hs = [q for q in c["area"] if not game.harbour_spot_ok(i, q) and q not in reserved]
@@ -7068,12 +7326,38 @@ def bot_orders(game, i):
         elif s2["camp"] and s2["owner"] is not None and s2["owner"] != i and game.hostile(i, s2["owner"]) and \
                 my_cities and min(cheb(q, (c["x"], c["y"])) for c in my_cities) <= 6:
             jobs.append(dict(kind="seize", at=q, city=None, pri=2, cost=0))
+    for q, w in sorted(game.works.items()):   # roads, clearings and forts already started: finish them
+        if w["owner"] == i and not threat_at(q, 2):
+            jobs.append(dict(kind="work", at=q, city=None, pri=0 if w["kind"] == "fort" else 1, cost=0, crew=min(MAX_CREW, w["left"])))
+    for c in my_cities:   # a long city job gets a crew
+        pr = c.get("project")
+        if pr and pr["left"] >= 2:
+            for j in jobs:
+                if j["kind"] == "work" and j.get("city") is c:
+                    j["crew"] = min(MAX_CREW, pr["left"])
+    if have_cap and len(my_cities) >= 2 and stars >= 14 and not threat_at((cap["x"], cap["y"]), 5) \
+            and not any(w["owner"] == i and w["kind"] in ("road", "bridge") for w in game.works.values()):
+        # in peacetime, lay a road from the capital towards the nearest other city, one tile at a time
+        other = min((c for c in my_cities if c is not cap), key=lambda c: cheb((c["x"], c["y"]), (cap["x"], cap["y"])))
+        a, b2 = (cap["x"], cap["y"]), (other["x"], other["y"])
+        p2 = a
+        for _ in range(cheb(a, b2) + 1):
+            p2 = (p2[0] + (b2[0] > p2[0]) - (b2[0] < p2[0]), p2[1] + (b2[1] > p2[1]) - (b2[1] < p2[1]))
+            if p2 == b2:
+                break
+            if p2 in game.roads:
+                continue
+            err, kk, cost = game.work_block(i, "road", p2)
+            if not err and (kk == "road" or stars >= 20):
+                jobs.append(dict(kind=kk, at=p2, city=None, pri=5, cost=cost, field=True))
+            break
+
     def on_site(b, j):
         bp = (b["x"], b["y"])
         if j["kind"] == "seize":
             return bp == j["at"]
-        return (j["city"] is not None and cheb(bp, (j["city"]["x"], j["city"]["y"])) <= 1) or cheb(bp, j["at"]) <= 1
-    taken_jobs = set()
+        return cheb(bp, j["at"]) <= 1   # on or right next to the job's own tile
+    taken_jobs, crews = set(), {}
     for bu in sorted(builders, key=lambda u: u["id"]):
         here = (bu["x"], bu["y"])
         open_jobs = [j for n, j in enumerate(jobs) if n not in taken_jobs]
@@ -7082,8 +7366,11 @@ def bot_orders(game, i):
             goal = home
         elif open_jobs:
             n, j = min(((n, j) for n, j in enumerate(jobs) if n not in taken_jobs),
-                       key=lambda nj: nj[1]["pri"] * 3 + cheb(here, nj[1]["at"]) + (0 if on_site(bu, nj[1]) else 1))
-            taken_jobs.add(n)
+                       key=lambda nj: nj[1]["pri"] * 3 + cheb(here, nj[1]["at"]) + (0 if on_site(bu, nj[1]) else 1)
+                       + 2 * crews.get(nj[0], 0))
+            crews[n] = crews.get(n, 0) + 1
+            if crews[n] >= j.get("crew", 1):   # big jobs take a crew of up to 3
+                taken_jobs.add(n)
             goal = None if on_site(bu, j) else j["at"]
         else:
             j, goal = None, None
@@ -7101,10 +7388,20 @@ def bot_orders(game, i):
                 bu = dict(bu, x=step[0], y=step[1])
         else:
             reserved.add(here)
-        if j is not None and j["kind"] not in ("work", "seize") and on_site(bu, j) and stars >= j["cost"] + (0 if j["kind"] == "wonder" else 2):
+        if j is not None and j["kind"] == "repair" and on_site(bu, j) and stars >= j["cost"] and not bu["acted"]:
+            orders.append({"unit": bu["id"], "repair": list(j["at"])})
+            stars -= j["cost"]
+            j["kind"] = "done"
+        elif j is not None and j["kind"] not in ("work", "seize", "repair", "done") and on_site(bu, j) \
+                and stars >= j["cost"] + (0 if j["kind"] == "wonder" else 2):
             orders.append({"build": j["kind"], "at": list(j["at"])})
             stars -= j["cost"]
-    want_b = 1 if len(my_cities) <= 2 else min(MAX_BUILDERS, len(my_cities) + 1)
+            days = wonder_terms(game.cfg)["build"] if j["kind"] == "wonder" else BUILD_DAYS.get(j["kind"], 1)
+            if days >= 2:   # started: other Builders can come and help
+                j["kind"], j["crew"] = "work", min(MAX_CREW, days)
+            else:
+                j["kind"] = "done"
+    want_b = 2 if len(my_cities) <= 2 else min(MAX_BUILDERS, len(my_cities) + 1)
     if len(builders) < want_b and my_cities and stars >= UNIT_TYPES["builder"]["cost"] and \
             len(game.units_of(i)) < game.unit_cap(i):
         for c in sorted(my_cities, key=lambda c: c["capital_of"] != i):
@@ -7317,6 +7614,8 @@ def apply_orders(game, i, plan):
                     e = game.act_claim(u)
                 elif "heal" in o:
                     e = game.act_heal(u, o["heal"])
+                elif "repair" in o:
+                    e = game.act_repair(u, o["repair"])
                 elif o.get("sacrifice"):
                     e = game.act_sacrifice(u)
                 elif "board" in o:
@@ -7505,7 +7804,7 @@ LESSONS = {
     "grow": dict(
         title="Growing and research", extra={(6, 4): FOREST, (7, 4): FOREST},
         cities=[("home", 0, True, (4, 6), 0), ("far", 1, True, (10, 8), WALL_HP)],
-        units={"bld": (0, "builder", (5, 7)), "war": (0, "warrior", (3, 7))},
+        units={"bld": (0, "builder", (5, 6)), "war": (0, "warrior", (3, 7))},
         resources={(5, 5): "fruit", (3, 4): "ore"}, stars=24, res={"wood": 4, "stone": 4}),
     "kingdom": dict(
         title="Your kingdom at a glance", extra={(8, 3): FOREST, (8, 4): FOREST, (9, 7): MOUNTAIN},
@@ -7864,6 +8163,7 @@ button:hover{background:#3d4d62} #log{font-size:12px;line-height:1.35}
 .seat.you{border-color:#e2b65a}.seat .sw{width:14px;height:14px;border-radius:4px;flex:none}.seat button{margin-left:auto}.seat button.go{background:#2e8b57}
 #crashbox{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:95;max-width:min(520px,92vw);background:rgba(28,20,20,.96);border:1px solid #7a3b32;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.6);transition:.25s;font-size:14px}
 #crashbox.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}#crashbox .btns{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.btns.jobs{flex-wrap:wrap}.btns.jobs button{text-align:left}
 .olg{margin:14px 0 6px;background:rgba(232,199,122,.06);border:1px solid #4a3d26;border-radius:12px;padding:8px 12px}.olg summary{cursor:pointer;font-weight:700;color:#e8c77a}
 .olc{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:8px}.olc h4{margin:6px 0 4px}.olc ol{margin:0;padding-left:20px}.olc li{margin:0 0 8px}.olc li>b{display:block}.olc li span{color:#bdb6a3;font-size:13.5px}
 @media(max-width:620px){.olc{grid-template-columns:1fr}}
@@ -9036,7 +9336,17 @@ function scaffold(px,pz,f,t){const h=tileTop(px,pz),x=px+.5,z=pz+.5,w=hex('#a07a
  for(const[dx,dz]of[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]])draw(M.cyl,w,TRS(x+dx,h,z+dz,.035,.62,.035));
  for(const yy of[.3,.6]){draw(M.box,w,TRS(x,h+yy,z-.3,.64,.03,.03));draw(M.box,w,TRS(x,h+yy,z+.3,.64,.03,.03))}
  draw(M.box,hex('#d5cfc0'),TRS(x,h,z,.4,.12+.3*f,.4));progBar(x,h+.85,z,f)}
-function drawProjects(t){for(const c of S.cities){const p=c.project;if(!p)continue;const f=(p.total-p.left)/p.total;
+let WORKING=new Map();   // builder id -> the site it's hammering at (worked out each frame)
+function workSites(){const out=[];for(const c of S.cities)if(c.project)out.push([c.project.at[0],c.project.at[1],c.owner]);
+ for(const w of S.works||[])out.push([w.x,w.y,w.owner]);for(const s2 of S.sites||[])if(s2.build)out.push([s2.x,s2.y,s2.build.owner]);return out}
+function drawProjects(t){WORKING=new Map();const sites=workSites();
+ if(sites.length)for(const u of S.units){if(u.type!='builder')continue;const st=sites.find(q=>q[2]===u.owner&&Math.max(Math.abs(q[0]-u.x),Math.abs(q[1]-u.y))<=1);
+  if(st){WORKING.set(u.id,st);const a=anim[u.id];if(a){a.aim={x:st[0]+.5,z:st[1]+.5,t0:performance.now()/1000};if(!document.hidden&&Math.sin(t*9+u.id)>.97)sfxAt('hammer',a.x,a.z,.25)}}}
+ for(const w of S.works||[]){const f=(w.total-w.left)/w.total,h=tileTop(w.x,w.y),x=w.x+.5,z=w.y+.5;
+  if(w.kind=='fort'){const n=Math.max(2,Math.round(13*f));for(let a=0;a<n;a++){const an=a/14*Math.PI*2;draw(M.cyl,hex('#6b4a2e'),TRS(x+Math.cos(an)*.4,h,z+Math.sin(an)*.4,.035,.3,.035))}progBar(x,h+.85,z,f)}
+  else if(w.kind=='clear'){for(const[dx,dz]of[[-.2,.1],[.15,-.15],[.1,.25]])draw(M.cyl,hex('#7a5532'),TRS(x+dx,h,z+dz,.07,.08,.07));progBar(x,h+.8,z,f)}
+  else{draw(M.box,hex('#9c8466'),TRS(x,h+.01,z,.3,.05+.04*f,.3));for(const[dx,dz]of[[-.32,-.32],[.32,.32]])draw(M.cyl,hex('#a07a4a'),TRS(x+dx,h,z+dz,.03,.5,.03));progBar(x,h+.8,z,f)}}
+ for(const c of S.cities){const p=c.project;if(!p)continue;const f=(p.total-p.left)/p.total;
   if(p.at[0]==c.x&&p.at[1]==c.y){progBar(c.x+.5,HL+(c.capital?1.4:1.0),c.y+.5,f,.6);const a=t*2;draw(M.box,hex('#ffcf3a'),TRS(c.x+.5+Math.cos(a)*.5,HL+.05,c.y+.5+Math.sin(a)*.5,.08,.08,.08,a),.6)}
   else if(p.kind=='harvest'||p.kind=='camp'||p.kind=='farm'){const h=tileTop(p.at[0],p.at[1]);progBar(p.at[0]+.5,h+.8,p.at[1]+.5,f);for(const[dx,dz]of[[-.32,-.32],[.32,.32]])draw(M.cyl,hex('#a07a4a'),TRS(p.at[0]+.5+dx,h,p.at[1]+.5+dz,.03,.5,.03))}
   else scaffold(p.at[0],p.at[1],f,t)}
@@ -9541,7 +9851,7 @@ function drawBlob(u,a,t){if(u.type=='dragon')return drawBlobLegacy(u,a,t);if(u.t
  if(T=='samurai'){R=[.1,.38,.08];L=[.04,.35,.08]}
  if(T=='berserker'){R=[.17,.4,.05];L=[-.17,.4,.05]}
  if(T=='defender'||T=='immortal'||T=='hero'){R=[.15,.25,.05];L=[-.12,.24,.12]}
- if(T=='builder'){R=[.16,.3,.08];L=[-.14,.22,.07]}
+ if(T=='builder'){const sw=WORKING.has(u.id)?Math.max(0,Math.sin(t*9+u.id)):0;R=[.16,.3+.13*sw,.08+.06*sw];L=[-.14,.22,.07]}   // hammering away on a site
  if(T=='monk'){R=[.16,.27,.08];L=[-.06,.25,.12]}
  if(T=='horseman'||T=='paladin'){R=[.14,.24,.08];L=[-.12,.22,.1]}
  const sleeve=plate?steel:T=='woad_raider'?torsoC:tunic;
@@ -10160,24 +10470,31 @@ function onTap(cx,cy){const p=pick(cx,cy);const me=S&&S.me;
   sel={kind:'city',x:sel.x,y:sel.y};return renderPlay(true)}
  if(sel&&sel.kind=='unit'){const inf=me.units[sel.id];
   if(inf){if(has(inf.moves,x,y))return act({unit:sel.id,move:[x,y]});if(has(inf.attacks,x,y))return act({unit:sel.id,attack:[x,y]});if(has(inf.heals||[],x,y))return act({unit:sel.id,heal:[x,y]});
-   if((inf.camps||[]).some(c=>c.x==x&&c.y==y))return act({build:'camp',at:[x,y]})}
+   if((inf.camps||[]).some(c=>c.x==x&&c.y==y))return act({build:'camp',at:[x,y]});
+   const js=(inf.jobs||[]).filter(j=>j.x==x&&j.y==y);if(js.length){const ok=js.filter(j=>!j.block);
+    if(ok.length==1&&js.length==1)return jobGo(sel.id,ok[0]);sel.jt=[x,y];return renderPlay(true)}}
   const su=S.units.find(q=>q.id==sel.id);const myc=me.cities.find(c=>c.x==x&&c.y==y);
   if(su&&su.x==x&&su.y==y&&myc){sel={kind:'city',x,y};return renderPlay(true)}}
  const u=S.units.find(q=>q.x==x&&q.y==y&&q.owner==me.idx);if(u){sel={kind:'unit',id:u.id};window.__hupP=({romans:1,britons:.92,mongols:.85,egyptians:1.1,franks:.96,norse:.8,japanese:1.15,persians:1.05}[(S.kingdoms[me.idx]||{}).civ]||1)*(u.type=='hero'?.8:u.type=='builder'?1.15:1);sfx('hup',.08);return renderPlay(true)}
  const c=me.cities.find(c=>c.x==x&&c.y==y);if(c){sel={kind:'city',x,y};return renderPlay(true)}
  sel=null;renderPlay(true)}
 
+const JOB_IC={farm:'🌾',tower:'🗼',wall:'🧱',repair:'🔧',harvest:'🍎',hut:'🛖',harbour:'⚓',camp:'⛏',road:'🛤',bridge:'🌉',clear:'🪓',fort:'🪵',wonder:'🗿'};
+const nearBuilder=(x,y)=>S.me&&S.units.some(u=>u.owner===S.me.idx&&u.type=='builder'&&Math.max(Math.abs(u.x-x),Math.abs(u.y-y))<=1);
+function jobGo(uid,j){return j.kind=='repair'?act({unit:uid,repair:[j.x,j.y]}):act({build:j.kind,at:[j.x,j.y]})}
 function computeHL(){hl={};const me=S.me;if(!me)return;
  if(sel&&sel.kind=='unit'&&me.units[sel.id]&&me.my_turn){const inf=me.units[sel.id];
   for(const[x,y]of inf.moves)hl[x+','+y]={col:hex('#4ade80'),tip:inf.aboard!=null?'Click to land here':'Click to move here'};
   for(const[x,y]of inf.boards||[])hl[x+','+y]={col:hex('#38bdf8'),tip:'Click to climb aboard the warship'};
   for(const[x,y]of(inf.heals||[]))hl[x+','+y]={col:hex('#facc15'),tip:'Click to heal'};
   for(const[x,y]of inf.attacks){const f=(inf.flank||{})[x+','+y];hl[x+','+y]={col:hex('#f87171'),tip:'Click to attack'+(f?` (surrounded: +${f}%)`:'')}}
-  for(const c of inf.camps||[])if(!hl[c.x+','+c.y])hl[c.x+','+c.y]={col:hex('#b48cff'),tip:`Click to start a ${SITE_NM[c.kind].toLowerCase()} (${c.cost}★)`}}
- if(sel&&sel.kind=='tower'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const[x,y]of c.tower_spots)hl[x+','+y]={col:hex('#60a5fa'),tip:'Click to build a tower here'}}
- if(sel&&sel.kind=='harbour'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const[x,y]of c.harbour_spots||[])hl[x+','+y]={col:hex('#38bdf8'),tip:'Click to build the harbour here'}}
+  for(const c of inf.camps||[])if(!hl[c.x+','+c.y])hl[c.x+','+c.y]={col:hex('#b48cff'),tip:`Click to start a ${SITE_NM[c.kind].toLowerCase()} (${c.cost}★)`};
+  const byT={};for(const j of inf.jobs||[])(byT[j.x+','+j.y]=byT[j.x+','+j.y]||[]).push(j);
+  for(const k in byT)if(!hl[k]){const js=byT[k];hl[k]={col:hex('#c084fc'),tip:(js.length==1&&!js[0].block?'Click: ':'Builder can: ')+js.map(j=>`${JOB_IC[j.kind]||'🔨'} ${j.label} ${j.cost}★`).join(' · ')}}}
+ if(sel&&sel.kind=='tower'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const[x,y]of c.tower_spots)hl[x+','+y]=nearBuilder(x,y)?{col:hex('#60a5fa'),tip:'Click to build a tower here'}:{col:hex('#6b7280'),tip:'Move a Builder next to this spot first'}}
+ if(sel&&sel.kind=='harbour'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const[x,y]of c.harbour_spots||[])hl[x+','+y]=nearBuilder(x,y)?{col:hex('#38bdf8'),tip:'Click to build the harbour here'}:{col:hex('#6b7280'),tip:'Move a Builder next to this spot first'}}
  if(sel&&sel.kind=='hut'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const s of c.hut_spots||[])hl[s.x+','+s.y]={col:hex(s.kind=='fish'?'#22d3ee':s.kind=='water'?'#60a5fa':'#9ca3af'),tip:s.kind=='fish'?'Fish nearby: +1 food every day':s.kind=='water'?'Open water: a 50/50 chance of +1 food each day':'No water next to it - a hut here catches nothing'}}
- if(sel&&sel.kind=='farm'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const[x,y]of c.farm_spots)hl[x+','+y]={col:hex('#facc15'),tip:'Click to build a farm here'}}}
+ if(sel&&sel.kind=='farm'){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);if(c)for(const[x,y]of c.farm_spots)hl[x+','+y]=nearBuilder(x,y)?{col:hex('#facc15'),tip:'Click to build a farm here'}:{col:hex('#6b7280'),tip:'Move a Builder next to this spot first'}}}
 function drawHighlights(t){computeHL();const pulse=.35+.25*Math.sin(t*5);
  for(const k in hl){const[x,y]=k.split(',').map(Number);const top=tileTop(x,y)+.02,c=hl[k].col;
   for(const[cx,cz,sx,sz]of[[x+.5,y+.07,.86,.07],[x+.5,y+.93,.86,.07],[x+.07,y+.5,.07,.86],[x+.93,y+.5,.07,.86]])draw(M.box,c,TRS(cx,top,cz,sx,.05,sz),pulse);
@@ -10188,7 +10505,7 @@ function drawHighlights(t){computeHL();const pulse=.35+.25*Math.sin(t*5);
  if(sx!=null){const top=HL+.03,c=hex('#ffd166');for(let i=0;i<16;i++){const a=i/16*6.283+t*.8;draw(M.box,c,TRS(sx+.5+Math.cos(a)*.47,top,sy+.5+Math.sin(a)*.47,.09,.04,.05,-a),.7)}}}
 // ---- resources, farms and ruins (rebuilt only when they change)
 let objSig='',objBuf=null;
-function drawObjects(){const sig=JSON.stringify([S.resources,S.farms,S.ruins,S.sites,S.huts,S.harbours,mapKey]);
+function drawObjects(){const sig=JSON.stringify([S.resources,S.farms,S.ruins,S.sites,S.huts,S.harbours,S.roads,S.forts,mapKey]);
  if(sig!==objSig){objSig=sig;freeBaked(objBuf);const it=[];const B=(m,c,mat)=>it.push([m,hex(c),mat]);
   for(const r of S.resources||[]){const x=r.x,z=r.y,h=tileTop(x,z);
    if(r.kind=='fruit'){const bx=x+.74,bz=z+.26,s=r.done?1.25:1;
@@ -10201,6 +10518,21 @@ function drawObjects(){const sig=JSON.stringify([S.resources,S.farms,S.ruins,S.s
     for(const[dx,dz,hh,ww]of[[0,0,.42,.2],[.1,.09,.28,.15],[-.1,.06,.22,.13]]){B(M.rock,'#6f7480',TRS(bx+dx,h,bz+dz,ww,hh,ww,dx*9));B(M.pyr,'#f2c230',TRS(bx+dx,h+hh*.7,bz+dz,ww*.45,hh*.32,ww*.45,dx*5))}
     if(r.done){B(M.box,'#2a2420',TRS(x+.3,h,z+.65,.26,.24,.06));B(M.box,'#7a4a22',TRS(x+.3,h+.24,z+.66,.34,.05,.08));
      for(const d of[-.15,.15])B(M.box,'#7a4a22',TRS(x+.3+d,h,z+.66,.05,.25,.08));B(M.sph,'#f2c230',TRS(x+.5,h+.04,z+.75,.16,.08,.12))}}}
+  // roads: a gravel patch with arms to the next road or city; on a river, a plank bridge
+  {const rd=new Set((S.roads||[]).map(q=>q[0]+','+q[1])),isC=(x,z)=>S.cities.some(c=>c.x==x&&c.y==z),link=(x,z)=>rd.has(x+','+z)||isC(x,z);
+   for(const[x,z]of S.roads||[]){const riv=(S.terrain[z]||'')[x]=='r',h=riv?Math.max(tileTop(x,z),HW)+.07:tileTop(x,z)+.012;
+    if(riv){const ew=link(x-1,z)||link(x+1,z),ns=link(x,z-1)||link(x,z+1),ry=(ns&&!ew)?Math.PI/2:0;
+     B(M.box,'#7a5532',TRS(x+.5,h,z+.5,1.02,.05,.36,ry));for(const sd of[-.17,.17]){const ox=ry?sd:0,oz=ry?0:sd;
+      B(M.box,'#5e4026',TRS(x+.5+ox,h+.05,z+.5+oz,1.02,.025,.025,ry));for(const k of[-.42,0,.42])B(M.cyl,'#5e4026',TRS(x+.5+ox+(ry?0:k),h-.06,z+.5+oz+(ry?k:0),.025,.14,.025))}
+     for(const k of[-.3,.3])B(M.cyl,'#4a321e',TRS(x+.5+(ry?0:k),h-.25,z+.5+(ry?k:0),.05,.3,.05));continue}
+    B(M.box,'#9c8466',TRS(x+.5,h,z+.5,.3,.02,.3));
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){if(!link(x+dx,z+dz))continue;if(dx&&dz&&(link(x+dx,z)||link(x,z+dz)))continue;
+     const L=Math.hypot(dx,dz)*.5,ry=Math.atan2(-dz,dx);B(M.box,'#9c8466',TRS(x+.5+dx*.25,h,z+.5+dz*.25,L,.02,.26,ry));
+}}}
+  // field forts: a ring of sharpened stakes with the owner's banner
+  for(const f of S.forts||[]){const x=f.x+.5,z=f.y+.5,h=tileTop(f.x,f.y),k=S.kingdoms[f.owner],col=k?k.color:'#888';
+   for(let a=0;a<14;a++){if(a==3)continue;const an=a/14*Math.PI*2;B(M.cyl,'#6b4a2e',TRS(x+Math.cos(an)*.4,h,z+Math.sin(an)*.4,.035,.3+(a%2)*.05,.035));B(M.cone,'#8a6a44',TRS(x+Math.cos(an)*.4,h+.3+(a%2)*.05,z+Math.sin(an)*.4,.035,.06,.035))}
+   B(M.box,'#5e4026',TRS(x,h,z,.62,.03,.62));B(M.cyl,'#5e4026',TRS(x+.28,h,z-.28,.018,.75,.018));B(M.box,col,TRS(x+.37,h+.62,z-.28,.17,.11,.01))}
   for(const[x,z]of S.farms||[]){const h=tileTop(x,z);B(M.box,'#7a5532',TRS(x+.5,h,z+.5,.84,.03,.84));
    for(const d of[-.27,0,.27])B(M.box,'#c9b440',TRS(x+.5+d,h+.03,z+.5,.12,.07,.78));B(M.box,'#5a3c22',TRS(x+.14,h,z+.86,.05,.28,.05))}
   for(const[x,z]of S.ruins||[]){const h=tileTop(x,z);B(M.box,'#8d8a80',TRS(x+.5,h,z+.5,.72,.05,.72));
@@ -10327,7 +10659,7 @@ function renderPlay(force){const me=S.me;if(!me)return;
  else if(sel&&sel.kind=='unit'){const u=S.units.find(q=>q.id==sel.id),inf=me.units[sel.id];
   if(u&&inf){const ui=(S.unit_info||{})[u.type]||{};h+=`<div class="sel">${utitle(u)} <span class="muted">#${u.id}</span>${u.rank?' '+'⭐'.repeat(u.rank):''} · hp ${u.hp}/${u.maxhp} <span class="muted">${u.hero?(u.weak?'· ⚠ half strength until your first secret mission is done':'· 👑 full power'):u.type=='builder'?'· 🔨 builds, never fights':ui.unique?'· ★ special troop (no ranks)':`· victories ${u.xp||0}${u.rank<3?` (${['Veteran at 2','Hero at 5','Lord at 8'][u.rank||0]})`:''}`}</span>
    ${u.relic?`<div style="color:${RELIC_COL[u.relic]||'#fff'}">✨ Carries ${esc(((S.relics||[]).find(r=>r.key==u.relic)||{}).name||u.relic)} <span class="muted">(${esc(((S.relics||[]).find(r=>r.key==u.relic)||{}).gives||'')})</span></div>`:''}<div class="muted">atk ${inf.atk} · def ${inf.df} · move ${inf.move} · range ${inf.rng}</div>${ui.unique?`<div class="muted" style="color:#e6d8b8">${esc(ui.desc)}</div>`:''}`;
-   const tips=[];if(inf.moves.length)tips.push('<span style="color:#4ade80">green</span> = move');if(inf.attacks.length)tips.push('<span style="color:#f87171">red</span> = attack');
+   const tips=[];if(inf.moves.length)tips.push('<span style="color:#4ade80">green</span> = move');if(inf.attacks.length)tips.push('<span style="color:#f87171">red</span> = attack');if((inf.jobs||[]).length)tips.push('<span style="color:#c084fc">purple</span> = build');
    if(me.my_turn)h+=`<div class="hint">${tips.length?'Click a tile: '+tips.join(', '):(inf.capture?'':'This Ironling is done for today.')}</div>`;
    if(inf.move_or_shoot&&me.my_turn&&!inf.acted)h+=`<div class="hint">🏹 Archers either move <b>or</b> shoot each turn - ${inf.moved?'it has moved, so no shot this turn':'shoot first if a red tile is in reach'}.</div>`;
    if(S.egg&&S.egg.carrier==u.id)h+=`<div class="hint">🥚 Carrying the dragon egg - get it to your capital!</div>`;
@@ -10336,7 +10668,12 @@ function renderPlay(force){const me=S.me;if(!me)return;
    if(inf.claim&&me.my_turn)h+=`<div class="btns"><button style="background:#6b4fb0" onclick="act({unit:${u.id},claim:true})">✨ Claim the relic</button></div>`;
    if(inf.sacrifice&&me.my_turn)h+=`<div class="btns"><button style="background:#2f5a46" onclick="if(confirm('Give this Ironling to Cthulhu? It is gone for good. The first kingdom to give 3 wins the Idol of Cthulhu.'))act({unit:${u.id},sacrifice:true})">🐙 Sacrifice at the Drowned Altar (${(S.altar&&S.altar.offered&&S.altar.offered[me.idx])||0}/3)</button></div>`;
    else if(me.my_turn&&S.relics_awake&&(S.relics||[]).some(r=>r.carrier==null&&r.x==u.x&&r.y==u.y)&&!inf.can_claim)h+=`<div class="muted">Only a Hero (5 victories), a Lord or your named Hero can claim this relic.</div>`;
-   if(u.type=='builder'&&me.my_turn&&inf.camps&&inf.camps.length)h+=`<div class="muted" style="margin-top:6px">Start a camp out here:</div><div class="btns">${inf.camps.map(c=>`<button ${me.stars<c.cost?'disabled':''} onclick="act({build:'camp',at:[${c.x},${c.y}]})">${SITE_IC[c.kind]} ${SITE_NM[c.kind]} [${c.x},${c.y}] ${c.cost}★</button>`).join('')}</div>`;
+   if(u.type=='builder'){const at=WORKING.get(u.id);
+    if(at){const w=(S.works||[]).find(q=>q.x==at[0]&&q.y==at[1]),cp=S.cities.find(q=>q.project&&q.project.at[0]==at[0]&&q.project.at[1]==at[1]),pr=w||(cp&&cp.project);
+     if(pr)h+=`<div class="hint">🔨 Working on the <b>${esc(pr.kind)}</b> at [${at}]: ${pr.left} day${pr.left==1?'':'s'} of work left. Each Builder on site does a day of work each morning (up to 3).</div>`}
+    if(me.my_turn){let js=inf.jobs||[];const jt=sel.jt;if(jt)js=js.filter(j=>j.x==jt[0]&&j.y==jt[1]);
+     h+=`<div class="muted" style="margin-top:6px">${jt?`Build at [${jt}]:`:'🔨 Jobs within reach (on this tile or next to it):'}</div>`+(js.length?`<div class="btns jobs">${js.map(j=>`<button ${j.block?'disabled':''} title="${esc(j.block||'')}" onclick="jobGo(${u.id},${esc(JSON.stringify(j)).replace(/"/g,'&quot;')})">${JOB_IC[j.kind]||'🔨'} ${esc(j.label)} <span class="muted">[${j.x},${j.y}] ${j.cost}★${j.work?` · ${j.work} day${j.work==1?'':'s'}`:' · now'}</span></button>`).join('')}</div>`
+      :`<div class="muted">Nothing to build right here. Walk the Builder next to where you want to build: farms on open plains by a city, towers in a city's land, roads anywhere on your land.</div>`)+(jt?`<button class="ghost" onclick="delete sel.jt;renderPlay(true)">Show all jobs</button>`:'')}}
    if(u.afloat)h+=`<div class="hint">⛵ In a boat: one troop per boat. Sails 3 tiles, can step ashore anywhere, but defends at only x0.6.</div>`;
    if((inf.boards||[]).length&&me.my_turn)h+=`<div class="hint">⚓ A warship with room is in reach: click the <span style="color:#38bdf8">blue</span> tile to climb aboard.</div>`;
    if(u.type=='warship'){const cg=u.cargo||[];h+=`<div class="hint">⚓ A warship: sails 3, shoots 2 tiles (also after moving), and never leaves the water. It carries up to ${u.hold||3} troops: move a troop onto it from next to it.</div>`;
@@ -10352,8 +10689,9 @@ function renderPlay(force){const me=S.me;if(!me)return;
  if(sel&&(sel.kind=='city'||sel.kind=='tower'||sel.kind=='farm'||sel.kind=='hut'||sel.kind=='harbour')){const c=me.cities.find(c=>c.x==sel.x&&c.y==sel.y);
   if(c){const why=c.trained?'already trained today':c.occupied?'move the Ironling off the city first':me.units_n>=me.cap?'unit limit reached':(c.sieged&&c.siege_rule)?'under siege - no training while an enemy is next to the city':'';
    h+=`<div class="sel"><b>${esc(c.name)}</b>${c.capital?' 👑':''}<div class="muted">walls ${c.wall}/${c.wallmax||15} · towers ${c.towers}/2${c.sieged?' · <span style="color:#f87171">under siege</span>':''}</div>`;
-   if(c.project)h+=`<div class="hint">🔨 Building a <b>${esc(c.project.kind)}</b>${c.project.at[0]!=c.x||c.project.at[1]!=c.y?` at [${c.project.at}]`:''}: ${c.project.left} day${c.project.left==1?'':'s'} of work left${c.builder?'':' - <span style="color:#f87171">no Builder here, so the work has stopped</span>'}</div>`;
-   else if(!c.builder)h+=`<div class="muted" style="color:#e0b070">🔨 No Builder in this city's area - move one here (or train one) to build.</div>`;
+   if(c.project)h+=`<div class="hint">🔨 Building a <b>${esc(c.project.kind)}</b>${c.project.at[0]!=c.x||c.project.at[1]!=c.y?` at [${c.project.at}]`:''}: ${c.project.left} day${c.project.left==1?'':'s'} of work left${c.project.crew?` · ${c.project.crew} Builder${c.project.crew==1?'':'s'} working`:' - <span style="color:#f87171">no Builder on or next to the site, so the work has stopped</span>'}</div>`;
+   else if(!c.builder)h+=`<div class="muted" style="color:#e0b070">🔨 No Builder near this city - move one here (or train one) to build.</div>`;
+   else h+=`<div class="muted">🔨 A Builder has to stand on or next to the spot you build on. Bright spots below have one; select a Builder to see everything it can build where it stands.</div>`;
    if(me.my_turn){h+=`<div class="muted" style="margin-top:6px">Train an Ironling${why?' - '+why:''}:</div><div class="btns">`;
     for(const t of(me.trainable||['warrior','horseman','archer','defender','knight'])){const cost=(c.train_costs||me.costs)[t];const sp=t==me.special;
      if((t=='warship'||t=='scout_ship')&&!c.harbour&&!me.sailing)continue;
@@ -10497,6 +10835,7 @@ function noise(t0,dur,vol,ft,freq,dest){const c=AU.ctx,s=c.createBufferSource(),
  f.type=ft||'bandpass';f.frequency.value=freq||1000;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
  s.connect(f);f.connect(g);g.connect(dest||AU.fx);s.start(t0,Math.random()*.5);s.stop(t0+dur+.05)}
 const SFX={
+ hammer:t=>{snoise(t,.03,.35,'bandpass',2400);vtone(520,t,.05,'square',.04,null,380)},
  click:t=>tone(720,t,.05,'triangle',.08),
  select:t=>{tone(520,t,.08,'triangle',.12);tone(780,t+.06,.1,'triangle',.1)},
  move:t=>{noise(t,.13,.22,'lowpass',520);tone(150,t,.12,'sine',.16,null,90)},
@@ -11554,7 +11893,7 @@ const LESSONS_JS={
    await coachSay(`The walls are up! Ironlings behind walls are much harder to beat, and the city can't be captured while they stand. Builders can also raise <b>towers</b> that shoot at nearby enemies.`,{go:'Finish ▸'})}]},
  grow:{steps:[
   async T=>{const c=TC('home');camAt(c.x+.5,c.y-.5,7.5,.8);T.rings=[{tile:[5,5]}];
-   coachSay(`<b>Food</b> raises your troop limit. There's fruit next to your capital. Click your capital, then press <b>🍎 Harvest fruit</b>.`);
+   coachSay(`<b>Food</b> raises your troop limit. There's fruit next to your capital, and your <b>Builder</b> is standing right beside it - Builders only build where they stand. Click your capital, then press <b>🍎 Harvest fruit</b>.`);
    await task(()=>S.me&&(S.me.food>0||S.me.cities.some(q=>q.project&&/harvest|fruit/.test(q.project.kind))),()=>sel&&sel.kind=='city'?'Press <b>🍎 Harvest fruit</b> in the panel.':'Click the capital first.','Harvest started!')},
   async T=>{T.rings=[{tile:[3,4]}];await coachSay(`Other things work the same way: <b>ore</b> pays extra stars, <b>fish</b> gives food, and Builders can set up camps for <b>wood</b> and <b>stone</b>, which research needs.`,{go:true})},
   async T=>{T.rings=[];glowOn('#dock button[data-pop="research"]');coachSay(`<b>Research</b> makes your whole kingdom stronger. Open the <b>🔬 Research</b> panel on the left.`);
