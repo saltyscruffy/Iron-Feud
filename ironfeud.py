@@ -346,7 +346,7 @@ LIEGE_ARMY = ("knight", "warrior", "archer", "defender", "warrior", "archer")
 GAME_VERSION = "3.5"
 BUILD = "dev"          # GitHub's build fills in the build number, so players can be told when a newer one is out
 SITE_URL = ""          # ... and the website address, where version.json and the downloads page live
-DEFAULT_RELAY = ""     # the relay friends play through, and where feedback is sent (set once it's live)
+DEFAULT_RELAY = "https://ironfeud-relay.onrender.com"     # the relay friends play through, and where feedback is sent (set once it's live)
 CRASHES = []           # the last few things that went wrong, for the crash report
 
 
