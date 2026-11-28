@@ -8,3 +8,8 @@ services:
     startCommand: python relay.py
     healthCheckPath: /health
     autoDeploy: true
+    envVars:
+      - key: FEEDBACK_REPO          # where feedback and crash reports are filed as issues
+        value: saltyscruffy/Iron-Feud
+      - key: FEEDBACK_TOKEN         # a fine-grained GitHub token (Issues: read and write, this repo only). Render asks for it.
+        sync: false

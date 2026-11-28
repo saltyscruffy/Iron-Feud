@@ -13,6 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Stamp the build number
+        run: python stamp.py
+        env: { BUILD_NUMBER: "${{ github.run_number }}", SITE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" }
       - run: python -m pip install pyinstaller
       - run: python -m PyInstaller --onedir --console --noupx --name IronFeud --icon ironfeud.ico --clean --noconfirm ironfeud.py
       - shell: pwsh
@@ -32,6 +35,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Stamp the build number
+        run: python stamp.py
+        env: { BUILD_NUMBER: "${{ github.run_number }}", SITE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" }
       - run: python -m pip install pyinstaller pillow
       - run: python -m PyInstaller --windowed --noupx --name "Iron Feud" --icon ironfeud.ico --osx-bundle-identifier com.ironfeud.game --clean --noconfirm ironfeud.py
       - run: |
@@ -50,6 +56,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Stamp the build number
+        run: python stamp.py
+        env: { BUILD_NUMBER: "${{ github.run_number }}", SITE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" }
       - run: python build_web.py --site site && python build_web.py site/IronFeud.html
       - uses: actions/upload-artifact@v4
         with: { name: IronFeud-Website, path: site }
@@ -61,6 +70,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Stamp the build number
+        run: python stamp.py
+        env: { BUILD_NUMBER: "${{ github.run_number }}", SITE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - uses: actions/setup-java@v4
@@ -99,8 +111,40 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: IronFeud-Android, path: out/IronFeud-Android.apk }
 
+  # The latest Windows, Mac and Android downloads as a public release, so friends need no GitHub account
+  release:
+    needs: [windows, mac, android]
+    if: ${{ always() && needs.windows.result == 'success' && needs.mac.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: art }
+      - name: Package the downloads
+        run: |
+          mkdir rel
+          (cd art/IronFeud-Windows && zip -qr ../../rel/IronFeud-Windows.zip .)
+          cp "art/IronFeud-Mac-AppleSilicon/Iron Feud.app.zip" rel/IronFeud-Mac-AppleSilicon.zip
+          cp "art/IronFeud-Mac-Intel/Iron Feud.app.zip" rel/IronFeud-Mac-Intel.zip
+          if [ -f art/IronFeud-Android/IronFeud-Android.apk ]; then cp art/IronFeud-Android/IronFeud-Android.apk rel/; fi
+          ls -la rel
+      - name: Publish as the latest release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(python3 -c "import re;print(re.search(r'GAME_VERSION = \"([^\"]+)\"',open('ironfeud.py').read()).group(1))")
+          N=${{ github.run_number }}
+          gh release create "build-$N" rel/* --target "${{ github.sha }}" --latest \
+            --title "Iron Feud $V (build $N)" \
+            --notes "Downloads for testers. The easiest way in: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/downloads.html"
+          # keep the three newest builds, tidy away older ones
+          gh release list --limit 100 --json tagName,createdAt --jq 'sort_by(.createdAt)|reverse|.[3:][]|.tagName' | while read -r t; do
+            case "$t" in build-*) gh release delete "$t" --cleanup-tag -y || true;; esac
+          done
+
   pages:
-    needs: [website, android]
+    needs: [website, android, release]
     if: ${{ always() && needs.website.result == 'success' }}   # publish the site even if the Android app didn't build
     runs-on: ubuntu-latest
     continue-on-error: true          # fine if Pages isn't switched on - the website download is still there
@@ -112,20 +156,11 @@ jobs:
       - uses: actions/download-artifact@v4   # the Android app goes on the site too: <site>/IronFeud-Android.apk
         continue-on-error: true
         with: { name: IronFeud-Android, path: site }
-      - name: Add an Android download page
-        run: |
-          if [ -f site/IronFeud-Android.apk ]; then
-            cat > site/android.html <<'HTML'
-          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-          <title>Iron Feud for Android</title>
-          <body style="font:17px system-ui;background:#141820;color:#e8e2d0;max-width:520px;margin:50px auto;padding:0 20px;text-align:center">
-          <img src="icon-192.png" width="96" style="border-radius:20px"><h1>Iron Feud for Android</h1>
-          <p><a href="IronFeud-Android.apk" download style="display:inline-block;padding:14px 26px;background:#b8862f;color:#fff;border-radius:12px;text-decoration:none;font-weight:700">⬇ Download the app</a></p>
-          <p style="color:#a9a290;font-size:15px">Open the downloaded file and tap <b>Install</b>. If Android asks, allow installs from your browser.
-          It isn't from the Play Store, so Android may warn you - that's expected.<br><br>Or <a href="./" style="color:#e2b65a">play in the browser</a> instead.</p>
-          HTML
-            sed -i 's/^          //' site/android.html
-          fi
+      - uses: actions/checkout@v4
+        with: { path: src }
+      - name: Add the downloads page and version.json
+        run: cd src && python3 site_extras.py ../site
+        env: { BUILD_NUMBER: "${{ github.run_number }}" }
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: deploy

@@ -12,11 +12,19 @@ The relay stores nothing on disk, never sees API keys (the game never sends them
 and forgets a room a minute after its host goes away. The game itself still checks
 the access code, and only lets remote players play their own kingdom.
 
+It also takes testers' feedback and crash reports and files each one as an issue on
+GitHub, so they all land in one place. That needs two settings on the server:
+  FEEDBACK_REPO   owner/repo, e.g. saltyscruffy/Iron-Feud
+  FEEDBACK_TOKEN  a fine-grained GitHub token for that one repo with Issues: read and write
+The token stays on the server; the game never sees it.
+
 Run:   python relay.py            (listens on $PORT, or 8780)
 Needs: Python 3.8+, nothing else.
 """
 import base64
 import json
+import urllib.error
+import urllib.request
 import os
 import secrets
 import threading
@@ -34,6 +42,59 @@ PULL_WAIT = 20             # seconds the host's pull waits for work
 HOST_GONE = 60             # seconds without a pull before a room closes
 RATE = 40                  # requests per second per player address (burst)
 ROOM_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+FEEDBACK_REPO = os.environ.get("FEEDBACK_REPO", "").strip()
+FEEDBACK_TOKEN = os.environ.get("FEEDBACK_TOKEN", "").strip()
+FEEDBACK_API = os.environ.get("FEEDBACK_API", "https://api.github.com").rstrip("/")   # changeable for testing
+FEEDBACK_MAX = 60 * 1024
+FEEDBACK_PER_HOUR = 8      # per address, so nobody can flood the issues
+FB_SEEN = {}
+KINDS = {"bug": "🐞 Bug", "idea": "💡 Idea", "balance": "⚖ Balance", "looks": "🎨 Looks or sound", "other": "💬 Other", "crash": "💥 Crash"}
+
+
+def feedback_allowed(ip):
+    now = time.time()
+    with LOCK:
+        ts = [t for t in FB_SEEN.get(ip, []) if now - t < 3600]
+        if len(ts) >= FEEDBACK_PER_HOUR:
+            FB_SEEN[ip] = ts
+            return False
+        ts.append(now)
+        FB_SEEN[ip] = ts
+        if len(FB_SEEN) > 5000:
+            FB_SEEN.clear()
+    return True
+
+
+def file_issue(d):
+    """Turn one piece of feedback into a GitHub issue. Returns the issue number."""
+    kind = d.get("kind") if d.get("kind") in KINDS else "other"
+    text = str(d.get("text") or "").strip()[:20000]
+    details = str(d.get("details") or "").strip()[:30000]
+    name = str(d.get("name") or "").strip()[:40]
+    first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "No text")
+    title = f"{KINDS[kind]}: {first[:80]}" + ("…" if len(first) > 80 else "")
+    body = text.replace("@", "@\u200b")   # a stray @name must never notify a real GitHub user
+    meta = [f"**From:** {name}" if name else "", f"**Version:** {str(d.get('version') or '?')[:20]} (build {str(d.get('build') or '?')[:12]})",
+            f"**Platform:** {str(d.get('platform') or '?')[:60]}"]
+    body = "\n".join(m for m in meta if m) + "\n\n" + body
+    if details:
+        body += "\n\n<details><summary>Game details</summary>\n\n```\n" + details.replace("```", "ˋˋˋ") + "\n```\n</details>"
+    body += "\n\n_Sent from the game through the relay._"
+
+    def post(labels):
+        rq = urllib.request.Request(f"{FEEDBACK_API}/repos/{FEEDBACK_REPO}/issues", method="POST",
+                                    data=json.dumps({"title": title, "body": body, "labels": labels}).encode(),
+                                    headers={"Authorization": f"Bearer {FEEDBACK_TOKEN}", "Accept": "application/vnd.github+json",
+                                             "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "IronFeudRelay",
+                                             "Content-Type": "application/json"})
+        with urllib.request.urlopen(rq, timeout=20) as r:
+            return json.loads(r.read())["number"]
+    try:
+        return post(["feedback", kind])
+    except urllib.error.HTTPError as e:
+        if e.code == 422:          # labels it isn't allowed to make: file it without
+            return post([])
+        raise
 
 
 class Room:
@@ -108,6 +169,10 @@ class H(BaseHTTPRequestHandler):
 
     def send(self, code, body, ctype="application/json", extra=None):
         self.send_response(code)
+        if self.path.split("?")[0] == "/feedback":   # the website and the Android app send feedback from another address
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -146,6 +211,9 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         self.route("POST")
 
+    def do_OPTIONS(self):
+        self.send(204, b"", "text/plain")
+
     def route(self, method):
         u = urlparse(self.path)
         q = parse_qs(u.query)
@@ -158,6 +226,25 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, (PAGE % n).encode(), "text/html; charset=utf-8")
         if p == "/health":
             return self.send(200, b"ok", "text/plain")
+        if p == "/feedback" and method == "GET":
+            return self.js(200, {"ok": bool(FEEDBACK_REPO and FEEDBACK_TOKEN)})
+        if p == "/feedback" and method == "POST":
+            if not (FEEDBACK_REPO and FEEDBACK_TOKEN):
+                return self.js(503, {"ok": False, "error": "This relay isn't set up to take feedback yet."})
+            if not feedback_allowed(self.ip()):
+                return self.js(429, {"ok": False, "error": "That's a lot of feedback in one hour - thank you! Try again a bit later."})
+            raw = self.body(FEEDBACK_MAX)
+            try:
+                d = json.loads(raw or b"{}")
+                assert isinstance(d, dict) and str(d.get("text") or "").strip()
+            except Exception:
+                return self.js(400, {"ok": False, "error": "Write a few words first."})
+            try:
+                n = file_issue(d)
+            except Exception as e:
+                print("feedback failed:", e)
+                return self.js(502, {"ok": False, "error": "Couldn't pass it on right now. Try again, or use Copy."})
+            return self.js(200, {"ok": True, "issue": n})
         if p == "/host/open" and method == "POST":
             self.body(4096)
             with LOCK:

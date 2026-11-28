@@ -197,6 +197,8 @@ def clean_config(d):
     out["max_ai_calls_per_kingdom"] = num("max_ai_calls_per_kingdom", 0, 5000)
     out["request_timeout_seconds"] = num("request_timeout_seconds", 10, 600)
     out["allow_phones"] = bool(d.get("allow_phones", False))
+    relay = str(d.get("relay_url") or "").strip().rstrip("/")
+    out["relay_url"] = relay if re.match(r"^https?://[\w.-]+(:\d+)?(/[\w./-]*)?$", relay) else ""   # the online relay, remembered
     out["siege_blocks_training"] = bool(d.get("siege_blocks_training", True))
     out["autosave_days"] = num("autosave_days", 1, 100)
     out["mode"] = d.get("mode") if d.get("mode") in ("rebellion", "zombie") else "standard"
@@ -342,6 +344,20 @@ LOYAL_FROM = 70           # ...and one with at least this much fights for the em
 LIEGE_ARMY = ("knight", "warrior", "archer", "defender", "warrior", "archer")
 
 GAME_VERSION = "3.5"
+BUILD = "dev"          # GitHub's build fills in the build number, so players can be told when a newer one is out
+SITE_URL = ""          # ... and the website address, where version.json and the downloads page live
+DEFAULT_RELAY = ""     # the relay friends play through, and where feedback is sent (set once it's live)
+CRASHES = []           # the last few things that went wrong, for the crash report
+
+
+def note_crash(where):
+    """Something went wrong: keep the details for a report instead of letting the game die."""
+    tb = traceback.format_exc()
+    traceback.print_exc()
+    last = [ln for ln in tb.strip().splitlines() if ln.strip()][-1:] or ["unknown error"]
+    CRASHES.append(dict(n=(CRASHES[-1]["n"] + 1) if CRASHES else 1, t=time.strftime("%Y-%m-%d %H:%M:%S"),
+                        where=where, msg=last[0][:300], tb=tb[-5000:], version=GAME_VERSION, build=BUILD))
+    del CRASHES[:-8]
 SAVE_VERSION = 8
 
 
@@ -7846,6 +7862,9 @@ button:hover{background:#3d4d62} #log{font-size:12px;line-height:1.35}
 .chatin{display:flex;gap:6px;margin-top:6px}.chatin input{flex:1;min-width:0}
 .seats{display:flex;flex-direction:column;gap:6px}.seat{display:flex;align-items:center;gap:8px;padding:7px 9px;background:rgba(30,36,46,.9);border:1px solid #3a4658;border-radius:10px}
 .seat.you{border-color:#e2b65a}.seat .sw{width:14px;height:14px;border-radius:4px;flex:none}.seat button{margin-left:auto}.seat button.go{background:#2e8b57}
+#crashbox{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:95;max-width:min(520px,92vw);background:rgba(28,20,20,.96);border:1px solid #7a3b32;border-radius:14px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.6);transition:.25s;font-size:14px}
+#crashbox.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}#crashbox .btns{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+#updbar{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:94;background:rgba(20,26,34,.96);border:1px solid #b8862f;border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #menu.guest .mbtn:not(#mb_continue):not([data-p=friends]):not([data-p=options]):not([data-p=feedback]){display:none}
 #lobby{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 30%,#2a2216,#0d1014 70%);overflow:auto}
 #lobby .lbx{max-width:520px;width:100%;background:rgba(20,24,31,.94);border:1px solid #4a3d26;border-radius:16px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -8365,7 +8384,7 @@ async function pollIn(){try{
  if(DEMO)demoStop();
  const rv=document.getElementById('reveal'),qs=[];if(rv&&rv.checked)qs.push('reveal=1');if(MP.tok)qs.push('token='+MP.tok);const g0=STATEGEN;const r=await fetch('/state'+(qs.length?'?'+qs.join('&'):''));const s=await r.json();
  if(g0!==STATEGEN)return;   // asked before the game was switched: stale
- if(s.lobby){lobbyShow(s);return}lobbyHide();
+ if(s.lobby){lobbyShow(s);return}lobbyHide();crashCheck(s);if(!updCheck.done&&s.site){updCheck.done=1;setTimeout(updCheck,4000)}
  if(s.host&&s.online&&s.online.state=='on'&&s.me&&s.day<=1&&s.seats&&!s.seats.some(x=>x.you)&&s.seats.some(x=>x.idx==s.me.idx&&!x.player)&&pollIn.kept!==s.seed){pollIn.kept=s.seed;S=S||s;setTimeout(()=>seatClaim(s.me.idx),0)}   // a new game with the room open: keep the host's own kingdom
  if(DEMO||demoWanted())return;REAL=s;onState(s);try{achScan(s)}catch(e){}if(pendingCam){Object.assign(cam,pendingCam);pendingCam=null}}catch(e){}}
 setInterval(()=>{if(poll.busy||(RELAY||GUEST())&&performance.now()-(poll.t||0)<900)return;poll()},400);   // friends far away ask a little less often
@@ -10838,22 +10857,55 @@ async function replaysFill(){const el=document.getElementById('mreps');if(!el)re
  el.innerHTML=(L.length?L.slice(0,30).map(x=>`<div class="srow"><div><b>${esc(x.name)}</b><div class="muted">${(x.size/1024|0)} KB</div></div><button onclick='replayOpen(${JSON.stringify(x.name)})'>🎬 Watch</button><button class="ghost" onclick='replayDel(${JSON.stringify(x.name)})'>🗑</button></div>`).join(''):'<div class="muted">No replays yet - every finished game saves one here.</div>')}
 async function replayDel(n){if(!confirm('Delete this replay?'))return;await fetch('/replays/delete',{method:'POST',body:JSON.stringify({name:n})});replaysFill()}
 // ================================================================ feedback from testers: a note with the details that help fix things
-const ERRLOG=[];window.addEventListener('error',e=>{ERRLOG.push(`${new Date().toISOString().slice(11,19)} ${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}`);if(ERRLOG.length>15)ERRLOG.shift()});
+async function fbPost(kind,text,details){const G=REAL||S||{};
+ try{const r=await fetch(fbTo(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({kind,text,details,name:(MP&&MP.name)||'',version:G.version,build:G.build,platform:fbPlatform()})});
+  const d=await r.json().catch(()=>({}));return r.ok&&d.ok?d:{ok:false,error:d.error||'The feedback server didn\'t answer.'}}catch(e){return{ok:false,error:'Couldn\'t reach the feedback server (no internet?).'}}}
+// ---- when the game itself trips up: it pauses, says so, and offers a crash report
+function crashCheck(s){if(!s||!s.crash||s.host===false)return;const id=s.crash.t+'#'+s.crash.n;if(crashCheck.id===id)return;crashCheck.id=id;
+ if(LS.get('crash_seen',{id:''}).id===id)return;LS.set('crash_seen',{id});
+ let el=document.getElementById('crashbox');if(!el){el=document.createElement('div');el.id='crashbox';document.body.appendChild(el)}
+ el.innerHTML=`<b>💥 Something went wrong on ${esc(s.crash.where)}.</b><div class="muted">The game paused so nothing else breaks. A crash report helps get it fixed - it only holds what went wrong and your game's details.</div>
+  <div class="btns">${s.feedback_to?'<button class="go" onclick="crashSend()">📨 Send crash report</button>':'<button class="go" onclick="crashOpen()">Report it</button>'}<button class="ghost" onclick="crashClose(true)">Carry on</button></div><div id="crashmsg" class="muted"></div>`;el.classList.add('show')}
+function crashClose(go){const el=document.getElementById('crashbox');if(el)el.classList.remove('show');if(go&&REAL&&REAL.paused&&!menuOpen)ctl('resume')}
+function crashOpen(){crashClose(false);FBK='crash';menuOpenFn();menuShow('feedback')}
+async function crashSend(){const m=document.getElementById('crashmsg');m.textContent='Sending…';const G=REAL||S||{};
+ const r=await fbPost('crash',`The game hit an error on ${G.crash?G.crash.where:'?'}: ${G.crash?G.crash.msg:''}`,fbDetails()+'\n'+(await fbCrashes()));
+ m.innerHTML=r.ok?'<span style="color:#4ade80">Sent - thank you!</span>':`<span style="color:#f87171">${esc(r.error)}</span>`;if(r.ok)setTimeout(()=>crashClose(true),1400)}
+// ---- a newer build is out: say so once, with the right way to get it on this device
+async function updCheck(){const G=REAL||S;if(!G||!G.site||!G.build||G.build=='dev'||RELAY||G.host===false)return;
+ try{const j=await(await fetch(G.site+'version.json?t='+Date.now(),{cache:'no-store'})).json();if(!(+j.build>+G.build))return;
+  if(String(LS.get('upd_skip',{b:''}).b)===String(j.build))return;
+  let el=document.getElementById('updbar');if(!el){el=document.createElement('div');el.id='updbar';document.body.appendChild(el)}
+  const app=!!window.Capacitor,web=window.IF_WEB&&!app;
+  el.innerHTML=`⬆ <b>A new version of Iron Feud is out</b> <span class="muted">(build ${esc(String(j.build))}${j.date?', '+esc(j.date):''})</span>
+   ${web?'<button class="go" onclick="location.reload()">Reload to update</button>':`<button class="go" onclick="window.open('${esc(G.site)}downloads.html','_blank')">Get it</button>`}
+   <button class="ghost" onclick="LS.set('upd_skip',{b:'${esc(String(j.build))}'});this.parentElement.remove()">Later</button>`}catch(e){}}
+setInterval(updCheck,20*60*1000);
+const ERRLOG=[];window.addEventListener('error',e=>{ERRLOG.push(`${new Date().toISOString().slice(11,19)} ${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}${e.error&&e.error.stack?'\n  '+String(e.error.stack).split('\n').slice(1,4).join('\n  '):''}`);if(ERRLOG.length>15)ERRLOG.shift();
+ if(ERRLOG.length>=3&&!ERRLOG.told&&typeof toast=='function'){ERRLOG.told=1;toast('Something isn\'t working right. Menu → Send feedback includes the details.',false)}});
 window.addEventListener('unhandledrejection',e=>{ERRLOG.push('promise: '+String(e.reason).slice(0,160));if(ERRLOG.length>15)ERRLOG.shift()});
 let FBK='bug';
-function feedbackHTML(){const kinds=[['bug','🐞 Something broke'],['idea','💡 An idea'],['balance','⚖ Too hard / too easy'],['looks','🎨 Looks or sound'],['other','💬 Something else']];
+function feedbackHTML(){const kinds=[['bug','🐞 Something broke'],['crash','💥 It crashed'],['idea','💡 An idea'],['balance','⚖ Too hard / too easy'],['looks','🎨 Looks or sound'],['other','💬 Something else']];
  return `<h2>💬 Send feedback</h2><p class="lead">Thanks for testing Iron Feud! Tell us what happened or what you'd change. The game adds a few details (version, day, map, device) that help track problems down.</p>
  <h4>What is it about?</h4><div class="seg" id="fbkinds">${kinds.map(([k,l])=>`<button class="${FBK==k?'on':''}" onclick="FBK='${k}';document.querySelectorAll('#fbkinds button').forEach(b=>b.classList.toggle('on',b.dataset.k=='${k}'))" data-k="${k}">${l}</button>`).join('')}</div>
  <h4>Your note</h4><textarea id="fbtext" rows="7" style="width:100%;box-sizing:border-box;border-radius:8px;background:#0f141b;color:#eee;border:1px solid #2c3542;padding:10px;font:14px system-ui" placeholder="${FBK=='bug'?'What were you doing, what did you expect, and what happened instead?':'Tell us anything…'}"></textarea>
  <label class="chk"><input type="checkbox" id="fbdetails" checked> Include game details (version, day, map, device, recent errors)</label>
- <div class="btns" style="margin-top:10px;flex-wrap:wrap"><button onclick="fbSend('save')">💾 Save it</button><button class="ghost" onclick="fbSend('copy')">📋 Copy to clipboard</button><button class="ghost" onclick="fbSend('mail')">✉ Email it</button><button class="ghost" onclick="fbSend('file')">⬇ Download as a file</button></div>
- <div id="fbmsg" class="note">${window.IF_WEB?'<b>Save it</b> keeps the note in this browser - use Copy or Email to send it to whoever shared the game with you.':'<b>Save it</b> puts the note in the <b>feedback</b> folder next to the game - send that folder (or use Copy or Email) to whoever shared the game with you.'}</div>`}
+ <div class="btns" style="margin-top:10px;flex-wrap:wrap">${fbTo()?`<button class="go" onclick="fbSend('send')">📨 Send it</button>`:''}<button ${fbTo()?'class="ghost"':''} onclick="fbSend('save')">💾 Save it</button><button class="ghost" onclick="fbSend('copy')">📋 Copy to clipboard</button><button class="ghost" onclick="fbSend('mail')">✉ Email it</button><button class="ghost" onclick="fbSend('file')">⬇ Download as a file</button></div>
+ <div id="fbmsg" class="note">${fbTo()?'<b>Send it</b> goes straight to the person making the game, with the details ticked above. ':''}${window.IF_WEB?'<b>Save it</b> keeps the note in this browser - use Copy or Email to send it to whoever shared the game with you.':'<b>Save it</b> puts the note in the <b>feedback</b> folder next to the game - send that folder (or use Copy or Email) to whoever shared the game with you.'}</div>`}
+const fbTo=()=>{const G=REAL||S||{};return G.feedback_to||''};
+function fbDetails(){const G=REAL||S||{};return `version ${G.version||'?'} build ${G.build||'dev'}${window.IF_WEB?' (web)':''}${RELAY?' (online guest)':''} · day ${G.day} · ${G.map_name||G.map_type||''} ${G.N}×${G.N} · ${(G.kingdoms||[]).length} kingdoms${G.season?' · '+G.season:''}${G.tutorial?' · lesson':''}
+device ${navigator.userAgent}\nscreen ${innerWidth}×${innerHeight} @${devicePixelRatio} · graphics ${OPT.res}\nwhen ${new Date().toString()}\n${ERRLOG.length?'page errors:\n'+ERRLOG.join('\n'):'no page errors seen'}`}
+async function fbCrashes(){const G=REAL||S||{};if(!G.crash||G.host===false)return'';try{const d=await(await fetch('/crashes')).json();return (d.crashes||[]).slice(-3).map(c=>`---- game error #${c.n} (${c.t}, ${c.where}) ----\n${c.tb}`).join('\n')}catch(e){return''}}
+function fbPlatform(){return window.Capacitor?'Android app':window.IF_WEB?'Web browser':RELAY?'Online guest':(/Mac/.test(navigator.platform)?'Mac':/Win/.test(navigator.platform)?'Windows':navigator.platform)+' desktop'}
 function fbText(){const t=(document.getElementById('fbtext')||{}).value||'',inc=(document.getElementById('fbdetails')||{}).checked!==false,G=REAL||S||{};
  let s=`Iron Feud feedback - ${FBK}\n\n${t.trim()}\n`;
  if(inc)s+=`\n---- details ----\nversion ${G.version||'?'}${window.IF_WEB?' (web)':''} · day ${G.day} · ${G.map_name||G.map_type||''} ${G.N}×${G.N} · ${(G.kingdoms||[]).length} kingdoms${G.season?' · '+G.season:''}${G.tutorial?' · lesson':''}
 device ${navigator.userAgent}\nscreen ${innerWidth}×${innerHeight} @${devicePixelRatio} · graphics ${OPT.res}\nwhen ${new Date().toString()}\n${ERRLOG.length?'errors:\n'+ERRLOG.join('\n'):'no errors seen'}\n`;
  return s}
 async function fbSend(how){const txt=fbText(),msg=document.getElementById('fbmsg');if(!(document.getElementById('fbtext')||{}).value.trim()){msg.innerHTML='<span class=bad>Write a few words first.</span>';return}
+ if(how=='send'){const inc=(document.getElementById('fbdetails')||{}).checked!==false;msg.innerHTML='Sending…';
+  const r=await fbPost(FBK,(document.getElementById('fbtext')||{}).value.trim(),inc?fbDetails()+'\n'+(await fbCrashes()):'');
+  msg.innerHTML=r.ok?`<span class=ok>Sent - thank you! (It's number ${r.issue}.)</span>`:`<span class=bad>${esc(r.error||'Could not send it.')} You can still Save, Copy or Email it.</span>`;if(r.ok)document.getElementById('fbtext').value='';return}
  if(how=='save'){try{const r=await(await fetch('/feedback',{method:'POST',body:JSON.stringify({kind:FBK,text:txt})})).json();msg.innerHTML=r.ok?`<span class=ok>Saved as "${esc(r.file)}". Thank you!</span>`:'<span class=bad>Could not save it - try Copy instead.</span>'}catch(e){msg.innerHTML='<span class=bad>Could not save it - try Copy instead.</span>'}}
  if(how=='copy'){try{await navigator.clipboard.writeText(txt);msg.innerHTML='<span class=ok>Copied - paste it into a message. Thank you!</span>'}catch(e){msg.innerHTML='<span class=bad>Your browser blocked copying. Use Download instead.</span>'}}
  if(how=='mail')location.href='mailto:?subject='+encodeURIComponent('Iron Feud feedback ('+FBK+')')+'&body='+encodeURIComponent(txt.slice(0,1800));
@@ -11794,7 +11846,13 @@ class Runner:
                 continue
             self.step_once = False
             g = self.game
-            play_day(g, self.lock)
+            try:
+                play_day(g, self.lock)
+            except Exception:
+                note_crash(f"day {g.day}")
+                self.paused = True        # stop here rather than crash again and again; the player can send a report
+                time.sleep(0.5)
+                continue
             if g is not self.game or g.aborted:
                 continue
             if getattr(g, "lesson", None):
@@ -11817,7 +11875,7 @@ class Runner:
             time.sleep(self.delay)
 
 
-REMOTE_GET = {"/", "/state", "/demo", "/manifest.json", "/icon.png"}
+REMOTE_GET = {"/", "/state", "/demo", "/manifest.json", "/icon.png"}   # everything else (like /crashes) is the host's
 REMOTE_POST = {"/act", "/endturn", "/talk", "/claim", "/chat", "/feedback"}
 
 
@@ -11873,6 +11931,8 @@ def make_handler(runner):
             remote = self._remote()
             if remote and not (path in REMOTE_GET or path.startswith("/index")):
                 return self._host_only()
+            if path == "/crashes":   # the host's crash report: what went wrong, where
+                return self._json(200, {"crashes": CRASHES, "version": GAME_VERSION, "build": BUILD})
             if path == "/manifest.json":
                 return self._send(200, json.dumps(MANIFEST).encode(), "application/manifest+json")
             if path == "/icon.png":
@@ -11918,6 +11978,12 @@ def make_handler(runner):
                 st["version"] = GAME_VERSION
                 st["fresh"] = bool(getattr(runner.game, "fresh", False))
                 st["host"] = not remote
+                st["build"], st["site"] = BUILD, SITE_URL
+                relay = (runner.cfg.get("relay_url") or DEFAULT_RELAY or "").rstrip("/")
+                st["feedback_to"] = relay + "/feedback" if relay else ""
+                if not remote and CRASHES:
+                    c = CRASHES[-1]
+                    st["crash"] = dict(n=c["n"], where=c["where"], msg=c["msg"], t=c["t"])
                 if not remote:
                     st["online"] = runner.online_info()
                 elif runner.online.get("link"):
@@ -12217,6 +12283,21 @@ def make_handler(runner):
                 except Exception:
                     pass
             self._send(200, b'{"ok":true}', "application/json")
+    def guarded(fn):
+        def run(self):
+            try:
+                return fn(self)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception:
+                note_crash(f"{self.command} {self.path.split('?')[0]}")
+                try:
+                    self._send(500, b'{"ok": false, "error": "Something went wrong in the game. It has been noted for the crash report."}',
+                               "application/json")
+                except Exception:
+                    pass
+        return run
+    H.do_GET, H.do_POST = guarded(H.do_GET), guarded(H.do_POST)
     return H
 
 
@@ -12339,6 +12420,10 @@ class WebRunner(Runner):
             return r
         except StopIteration:
             self.steps = None
+        except Exception:
+            note_crash(f"day {g.day}")
+            self.steps, self.paused = None, True
+            return "idle"
         if g is not self.game or g.aborted or getattr(g, "lesson", None):
             return "day"
         self.flush_log()
@@ -12462,7 +12547,7 @@ def web_request(method, url, body=""):
     try:
         (h.do_POST if method == "POST" else h.do_GET)()
     except Exception as e:
-        traceback.print_exc()
+        note_crash(f"{method} {url.split('?')[0]}")
         return [500, "text/plain", f"error: {e}"]
     out = h.wfile.getvalue()
     head, _, payload = out.partition(b"\r\n\r\n")

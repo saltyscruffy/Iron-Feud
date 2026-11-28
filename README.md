@@ -20,8 +20,14 @@ You watch the game in 3D in your browser. You can rotate, zoom and hover over th
 2. Sign up free at **render.com** using your GitHub account.
 3. Choose **New → Blueprint**, pick your repository and press **Apply**. Render reads `render.yaml` and makes a free web service called *ironfeud-relay*.
    * If Blueprint doesn't show your repo, choose **New → Web Service** instead and pick the repository. Set **Build Command** to `python --version`, **Start Command** to `python relay.py`, and **Instance Type** to **Free**.
+   * Render asks for **FEEDBACK_TOKEN**. This lets testers' feedback and crash reports arrive as issues on your repository. To make one, on GitHub click your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+     * **Name**: Iron Feud feedback. **Expiration**: 1 year.
+     * **Repository access**: *Only select repositories* → your Iron Feud repository.
+     * **Permissions → Repository permissions → Issues**: *Read and write*. Leave everything else as it is.
+     * Press **Generate token**, copy it and paste it into Render. It stays on Render; the game never sees it. You can leave it blank and add it later under the service's **Environment** tab.
 4. When it shows **Live**, copy its address (like `https://ironfeud-relay.onrender.com`) and open it in your browser. You should see "Iron Feud relay".
 5. Paste that address into **Play with friends → Over the internet**. The game remembers it.
+6. To make every copy of the game (website, Android app, Windows and Mac) send feedback through it, put the address in the `DEFAULT_RELAY = ""` line near the top of `ironfeud.py`.
 
 Good to know about the relay:
 * A free Render service goes to sleep after 15 minutes with nothing happening. The first room you open after that can take up to a minute while it wakes up. While a room is open, it stays awake.
@@ -54,7 +60,15 @@ Good to know about the relay:
 * **IronFeud-Android**: `IronFeud-Android.apk`, an Android app version of the web game. To install it, copy it to the phone, open it, and allow installs from that app when Android asks.
 * **iPhone and iPad**: open the website in Safari, then **Share → Add to Home Screen**. It opens full screen like an app.
 
+**📨 Feedback, crash reports and updates** (added after the first 3.5 release)
+* **Send it** in *Send feedback* delivers the note straight to the game's GitHub repository as an issue, through your relay. You'll get GitHub's usual email for each one. Save, Copy and Email still work as before.
+* If the game itself hits an error, it now pauses instead of freezing, says so, and offers **Send crash report** with the technical details. **Carry on** continues the game.
+* Each GitHub build has a number. When a newer build is out, the game says so once, with **Reload to update** on the website or **Get it** for the app and desktop versions.
+* There's one page with every download, for friends without a GitHub account: `https://<your-name>.github.io/<repository>/downloads.html`. It always has the newest Windows, Mac and Android versions.
+
 **Fixes and changes**
+* The relay address you type is now remembered after a restart.
+* Next Ironling stays on your own Ironlings, the Ironling that attacks is the one that animates, and dragging the map on a phone moves it the right way.
 * Phones on your Wi-Fi are guests too. They can no longer open Settings, load saves or pause the host's game.
 * A friend who hasn't picked a kingdom sees the lobby, never someone else's map.
 * On a phone, the Play with friends panel no longer runs off the side of the screen.
