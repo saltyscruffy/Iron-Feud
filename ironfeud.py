@@ -11609,7 +11609,7 @@ class Runner:
     def online_info(self):
         o = dict(self.online)
         o.pop("secret", None)
-        o["relay"] = o.get("relay") or self.cfg.get("relay_url") or ""
+        o["relay"] = o.get("relay") or self.cfg.get("relay_url") or DEFAULT_RELAY or ""
         return o
 
     def start_online(self, relay):
@@ -12029,7 +12029,7 @@ def make_handler(runner):
                 d = {}
             if self.path == "/online":   # open or close a room on the online relay
                 if d.get("start"):
-                    relay = str(d.get("relay") or runner.cfg.get("relay_url") or "").strip()
+                    relay = str(d.get("relay") or runner.cfg.get("relay_url") or DEFAULT_RELAY or "").strip()
                     err = runner.start_online(relay)
                     if not err and relay and relay != runner.cfg.get("relay_url"):
                         try:
@@ -12647,7 +12647,7 @@ def main():
         print("   for Private networks when Windows asks.)")
     print("=" * 60)
     if args.online is not None:
-        err = runner.start_online(args.online or cfg.get("relay_url") or "")
+        err = runner.start_online(args.online or cfg.get("relay_url") or DEFAULT_RELAY or "")
         if err:
             print("  Online room:", err)
         else:
