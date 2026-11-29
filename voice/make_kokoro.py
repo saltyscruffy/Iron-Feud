@@ -14,10 +14,14 @@ pipes = {}
 
 
 def say(text, voice, out_wav):
+    say_at(text, voice, out_wav, speed)
+
+
+def say_at(text, voice, out_wav, spd):
     lang = voice[0]   # b = British English, a = American
     if lang not in pipes:
         pipes[lang] = KPipeline(lang_code=lang)
-    parts = [a for _, _, a in pipes[lang](text, voice=voice, speed=speed)]
+    parts = [a for _, _, a in pipes[lang](text, voice=voice, speed=spd)]
     audio = np.concatenate([np.asarray(p) for p in parts]) if parts else np.zeros(2400)
     sf.write(out_wav, audio, 24000)
 
@@ -42,6 +46,30 @@ if mode == "samples":
         sf.write(f"voice/samples/{v}.wav", joined, 24000)
         mp3(f"voice/samples/{v}.wav", f"voice/samples/{v}.mp3", "64k")
         print("sample", v, os.path.getsize(f"voice/samples/{v}.mp3") // 1024, "KB")
+elif mode == "all":   # every lesson and story line as its own small MP3, plus the intro built into the game
+    v = voices[0]
+    os.makedirs("voice/clips", exist_ok=True)
+    rows = json.load(open("voice/lines_say.json", encoding="utf-8"))
+    have = set()
+    for n, r in enumerate(rows):
+        w, m = f"/tmp/vo_{n}.wav", f"voice/clips/{r['id']}.mp3"
+        speed_now = r.get("speed", 0.86)
+        say_at(r["say"], v, w, speed_now)
+        mp3(w, m, "32k")
+        have.add(r["id"])
+        print(f"{n + 1}/{len(rows)} {r['id']}: {r['say'][:70]}")
+    for f in os.listdir("voice/clips"):   # tidy away recordings of lines that no longer exist
+        if f.endswith(".mp3") and f[:-4] not in have:
+            os.remove(os.path.join("voice/clips", f))
+    json.dump(sorted(have), open("voice/index.json", "w"))
+    pack = {}
+    for n, ln in enumerate(lines):
+        w, m = f"/tmp/intro_{n}.wav", f"/tmp/intro_{n}.mp3"
+        say_at(ln["say"], v, w, 0.8)
+        mp3(w, m)
+        pack[ln["key"]] = base64.b64encode(open(m, "rb").read()).decode()
+    json.dump({"voice": "kokoro:" + v, "clips": pack}, open("voice/narration.json", "w"), separators=(",", ":"), ensure_ascii=False)
+    print("clips:", len(have), " intro:", len(pack), "lines")
 else:
     v = voices[0]
     os.makedirs("voice/out", exist_ok=True)

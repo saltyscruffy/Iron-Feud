@@ -11312,7 +11312,19 @@ async function fbSend(how){const txt=fbText(),msg=document.getElementById('fbmsg
 let INTRO=null;
 // ---- the narrator: the device's own voice reads the intro (free, works offline). Deep, slow, British if it can find one.
 const VOX={v:null,ready:false};
-const VO_PACK=/*VO*/null;   // recorded narration (GitHub's build fills this in): line -> MP3, plays on every device
+const VO_PACK=/*VO*/null;
+const VO_INDEX=new Set(/*VOIDX*/[]);   // every recorded lesson and story line (GitHub's build fills this in); the MP3s live on the website
+const voText=h=>{const d=document.createElement('div');d.innerHTML=String(h).replace(/<(br|\/div|\/p|\/li|\/h\d)[^>]*>/gi,' ');return d.textContent.replace(/\s+/g,' ').trim()};
+const voHash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)};
+const voBase=()=>window.Capacitor||(window.IF_WEB&&/^https?:/.test(location.protocol))?'voice/':((REAL||S||{}).site||'')+'voice/';
+const VO_CLIP={};
+async function voFetch(id){if(VO_CLIP[id])return VO_CLIP[id];if(!AU.ctx)auInit();if(!AU.ctx)return null;
+ const p=fetch(voBase()+id+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b?AU.ctx.decodeAudioData(b):null).catch(()=>null);VO_CLIP[id]=p;const b=await p;if(!b)delete VO_CLIP[id];return b}
+function voTpl(t){const G=REAL||S;if(!G||!G.me)return t;const me=G.me.idx,k=(G.kingdoms||[])[me]||{},c=(G.cities||[]).find(q=>q.owner===me&&q.capital);
+ if(c&&c.name)t=t.split(c.name).join('{C}');if(k.hero_name)t=t.split(k.hero_name).join('{N}');return t}   // your capital and Hero change with your civilization
+function voLine(html){   // play the recording of this line, if there is one; resolves when it ends (false at once if not)
+ const t0=voText(html);let id=voHash(t0);if(!VO_INDEX.has(id))id=voHash(voTpl(t0));if(!VO_INDEX.has(id)||OPT.voice===false||OPT.mute||!(OPT.master>0))return Promise.resolve(false);
+ voxStop();const my=VOX.seq=(VOX.seq||0)+1;return voFetch(id).then(buf=>{if(!buf||my!==VOX.seq)return false;VO_BUF['#'+id]=buf;return voPlay('#'+id)})}   // recorded narration (GitHub's build fills this in): line -> MP3, plays on every device
 const VO_BUF={};
 async function voLoad(){if(!VO_PACK||!AU.ctx||voLoad.p)return voLoad.p;voLoad.p=(async()=>{for(const k in VO_PACK){try{const b=Uint8Array.from(atob(VO_PACK[k]),c=>c.charCodeAt(0)).buffer;VO_BUF[k]=await AU.ctx.decodeAudioData(b)}catch(e){}}})();return voLoad.p}
 function voPlay(k){return new Promise(res=>{const buf=VO_BUF[k];if(!buf||!AU.ctx)return res(false);const c=AU.ctx,src=c.createBufferSource(),g=c.createGain();
@@ -11327,13 +11339,13 @@ function voxPick(){const S2=window.speechSynthesis;if(!S2)return null;const vs=S
  return vs.sort((a,b)=>score(b)-score(a))[0]}
 function voxInit(){if(VOX.ready||!window.speechSynthesis)return;VOX.ready=true;const S2=speechSynthesis;VOX.v=voxPick();
  S2.onvoiceschanged=()=>{VOX.v=voxPick()};try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;S2.speak(u)}catch(e){}}   // a silent word, so phones allow speech later
-const voxOn=()=>(!!window.speechSynthesis||!!VO_PACK)&&OPT.voice!==false&&!OPT.mute&&OPT.master>0;
-function voxSay(txt,rate){if(voxOn()&&VO_BUF[txt])return voPlay(txt);return new Promise(res=>{if(!voxOn()||!window.speechSynthesis)return res(false);
+const voxOn=()=>!!VO_PACK&&OPT.voice!==false&&!OPT.mute&&OPT.master>0;
+function voxSay(txt,rate){if(voxOn()&&VO_BUF[txt])return voPlay(txt);return new Promise(res=>{if(true)return res(false);
  try{const S2=speechSynthesis,u=new SpeechSynthesisUtterance(txt.replace(/…/g,', ').replace(/\.\.\./g,', '));if(!VOX.v)VOX.v=voxPick();if(VOX.v)u.voice=VOX.v;
   u.lang=(VOX.v&&VOX.v.lang)||'en-GB';u.rate=rate||.86;u.pitch=.78;u.volume=Math.min(1,OPT.master/100*1.15);
   let done=false;const fin=()=>{if(!done){done=true;voxDuck(false);res(true)}};u.onend=fin;u.onerror=fin;setTimeout(fin,(txt.length*95+2500)/(rate||.86));
   voxDuck(true);S2.speak(u)}catch(e){res(false)}})}
-function voxStop(){try{if(VOX.src){VOX.src.onended=null;VOX.src.stop()}}catch(e){}VOX.src=null;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}voxDuck(false)}
+function voxStop(){VOX.seq=(VOX.seq||0)+1;try{if(VOX.src){VOX.src.onended=null;VOX.src.stop()}}catch(e){}VOX.src=null;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}voxDuck(false)}
 function voxDuck(on){if(!AU.ctx||!AU.music)return;AU.music.gain.setTargetAtTime(OPT.music/100*.55*(on?.35:1),AU.ctx.currentTime,on?.15:.6)}
 const INTRO_LINES=[
  ['In the age before kings, the island knew one law…',0],
@@ -11396,7 +11408,7 @@ function sl(k,label,min,max,stp,fmt){const v=OPT[k];return `<div class="slider">
 function ck(k,label){return `<label class="chk"><input type="checkbox" ${OPT[k]?'checked':''} onchange="optSet('${k}',this.checked)"> ${label}</label>`}
 function optionsHTML(){const tabs=[['audio','🔊 Audio'],['graphics','🖥 Graphics'],['gameplay','🎲 Gameplay'],['controls','🎮 Controls']];
  let h=`<h2>Options</h2><p class="lead">Saved in this browser. They apply straight away.</p><div class="tabs">${tabs.map(([k,l])=>`<button class="${optTab==k?'on':''}" onclick="optTabSet('${k}')">${l}</button>`).join('')}</div>`;
- if(optTab=='audio')h+=sl('master','Master volume',0,100,1)+sl('music','Music',0,100,1)+sl('fx','Sound effects',0,100,1)+sl('amb','Nature sounds',0,100,1)+ck('voice','Narrator voice in the intro')+ck('mute','Mute everything')+ck('turnSound','Play a bell when it is your turn')+
+ if(optTab=='audio')h+=sl('master','Master volume',0,100,1)+sl('music','Music',0,100,1)+sl('fx','Sound effects',0,100,1)+sl('amb','Nature sounds',0,100,1)+ck('voice','Narrator voice (intro, lessons and story)')+ck('mute','Mute everything')+ck('turnSound','Play a bell when it is your turn')+
   `<div class="btns" style="margin-top:10px"><button class="ghost" onclick="auInit();sfx('capture')">▶ Test effects</button><button class="ghost" onclick="auInit();sfx('war')">▶ War drums</button></div>
   <div class="note">All sound is made live by the game - there are no sound files. The music is a slow tune on a lute and drum that never quite repeats. Nature sounds follow the camera: waves and gulls by the sea, birdsong over fields and woods, crickets and owls at night, rain and wind in bad weather.</div>`;
  if(optTab=='graphics')h+=`<h4>Render quality</h4>${optSeg('res',[['low','Low','fastest'],['medium','Medium'],['high','High','sharpest']])}
@@ -11552,7 +11564,7 @@ function coachEl(){let c=document.getElementById('coach');if(c)return c;c=docume
  <div class="cbody" id="coachB"></div><div class="chint" id="coachH"></div><div class="cok" id="coachOK"></div>
  <div class="cbtns"><button class="skip" id="coachSkip" onclick="tutQuit()">Leave lesson</button><button class="alt" id="coachAlt" hidden></button><button class="go" id="coachGo" hidden>Continue ▸</button></div>`;
  document.body.appendChild(c);const b=document.createElement('div');b.id='tutblock';document.body.appendChild(b);return c}
-async function coachSay(html,{hint,go,alt,altFn}={}){const c=coachEl(),B=document.getElementById('coachB');c.classList.add('on');
+async function coachSay(html,{hint,go,alt,altFn}={}){const c=coachEl(),B=document.getElementById('coachB');c.classList.add('on');voLine(html);
  B.classList.add('out');await sleep(220);B.innerHTML=html;B.classList.remove('out');
  const H=document.getElementById('coachH');H.classList.remove('on');H.innerHTML='';document.getElementById('coachOK').classList.remove('on');
  const G=document.getElementById('coachGo'),A=document.getElementById('coachAlt');G.hidden=!go;A.hidden=!alt;if(alt){A.textContent=alt;A.onclick=altFn}
@@ -11580,7 +11592,7 @@ function tutComplete(){const D=tutDone();D[TUT.id]=1;LS.set('tutdone',D);TUT.rin
  document.getElementById('coachD').innerHTML=TUT.lesson.steps.map(()=>'<i class="d"></i>').join('');
  coachSay(`<b style="font-size:16px">Lesson complete!</b><br>${next?`Next up: <b>${next[1]}</b> - ${next[2].toLowerCase()}`:'That was the last lesson. You know everything you need - now go and win an island!'}`,
   {go:next?'Next lesson ▸':'Start a Skirmish ▸',alt:'All lessons',altFn:()=>{tutQuit(true)}}).then(()=>{if(next)tutStart(next[0]);else{tutQuit(true,'skirmish')}});sfx('war')}
-async function tutQuit(toMenu,panel){if(!TUT)return;STATEGEN++;const parked=TUT.parked;TUT.alive=false;TUT=null;TCAM=null;glowOff();handOff();block(false);
+async function tutQuit(toMenu,panel){if(!TUT)return;voxStop();STATEGEN++;const parked=TUT.parked;TUT.alive=false;TUT=null;TCAM=null;glowOff();handOff();block(false);
  document.getElementById('coach').classList.remove('on');
  if(parked){await fetch('/load',{method:'POST',body:JSON.stringify({name:'last game'})});sel=null;mapKey=null;passedFor=null;evSeen=null;evRead=null;await poll()}
  else{await ctl('reset')}
@@ -11739,7 +11751,9 @@ async function cutscene(o){   // o: {kicker, title, lines, cams:[from,to], end}
  const camTick=()=>{if(C.done||CUT!==C)return;const k=Math.min(1,(performance.now()-t0)/1000/total),e=k*k*(3-2*k);for(const q of['tx','tz','dist','pitch','yaw'])cam[q]=A[q]+(B[q]-A[q])*e;requestAnimationFrame(camTick)};camTick();
  try{sfx('page')}catch(e){}
  if(o.title){await nap(600);T.classList.add('on');await nap(2200);T.classList.remove('on');await nap(500)}
- for(const l of lines){if(C.done)break;L.textContent='';for(let i=1;i<=l.length&&!C.done;i++){L.textContent=l.slice(0,i);await nap(28)}L.textContent=l;await nap(1500+l.length*12)}
+ for(let li=0;li<lines.length;li++){const l=lines[li];if(C.done)break;const said=voLine(o.lines[li]);L.textContent='';for(let i=1;i<=l.length&&!C.done;i++){L.textContent=l.slice(0,i);await nap(28)}L.textContent=l;
+  const r=await Promise.race([said.then(x=>x?'v':'n'),nap(400).then(()=>'t')]);if(r!=='n'&&!C.done)await Promise.race([said,nap(14000)]);await nap(r==='n'?1500+l.length*12:700)}
+ voxStop();
  el.classList.remove('on');document.body.classList.remove('cut');await new Promise(r=>setTimeout(r,500));el.style.display='';CUT=null}
 function cpSteps(id){const n=CP_META.findIndex(m=>m[0]==id),M=CP_META[n];return{steps:[
   async T=>{const N=S.N||12,h=TC('home'),f=TC('far')||{x:N-2,y:N/2};
@@ -11940,7 +11954,7 @@ const LESSONS_JS={
    await coachSay(`A fresh warrior! Each city trains <b>one Ironling a day</b>, and only while its own tile is empty.`);await sleep(1600)},
   async T=>{glowOn('#topbar');await coachSay(`How many Ironlings you can keep is your <b>troop limit</b> - the 🫧 counter at the top. More cities and more food raise it.`,{go:true});glowOff()},
   async T=>{const c=TC('home');T.rings=[{city:'home'},{unit:'bld',noArrow:true}];
-   coachSay(`<b>Builders</b> build things. Yours is standing in ${esc(c.name)}'s area, so the city can build. Click <b>${esc(c.name)}</b>, then press <b>🧱 Build walls</b>.`);
+   coachSay(`<b>Builders</b> build things - but only right where they stand. Yours is next to ${esc(c.name)}, so it can work on the walls. Click <b>${esc(c.name)}</b>, then press <b>🧱 Build walls</b>.`);
    await task(()=>{const c2=TC('home');return c2&&S.me&&(S.me.cities.some(q=>q.x==c2.x&&q.y==c2.y&&q.project&&q.project.kind=='wall')||c2.wall>0)},
     ()=>sel&&sel.kind=='city'?'Press the <b>🧱 Build walls</b> button in the panel.':'Click the capital (the big building).','Walls ordered!')},
   async T=>{T.rings=[];glowOn('#ntbtn');const d0=dayNow();coachSay(`Building takes time - walls need a day of work, and the Builder must stay nearby. <b>End your turn</b>.`);

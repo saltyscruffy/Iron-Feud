@@ -16,5 +16,10 @@ if os.path.isfile("voice/narration.json"):   # the recorded intro narration, bui
     if clips and "/*VO*/null" in s:
         s = s.replace("/*VO*/null", json.dumps(clips, separators=(",", ":"), ensure_ascii=True).replace("</", "<\\/"), 1)
         print("narration:", len(clips), "clips")
+if os.path.isfile("voice/index.json") and "/*VOIDX*/[]" in s:   # which lesson and story lines have a recording
+    import json
+    ids = json.load(open("voice/index.json"))
+    s = s.replace("/*VOIDX*/[]", json.dumps(ids, separators=(",", ":")), 1)
+    print("narration lines:", len(ids))
 open(p, "wb").write(s.encode("utf-8"))
 print("stamped build", n or "dev", "site", site or "(none)")

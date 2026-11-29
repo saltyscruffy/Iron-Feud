@@ -4,8 +4,8 @@ name: Record the narration
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: "samples or pack", default: "samples" }
-      voices: { description: "Kokoro voices, comma separated (pack uses the first)", default: "bm_george,bm_lewis,bm_fable,bm_daniel,am_onyx,am_michael" }
+      mode: { description: "samples, pack (intro only) or all (intro, lessons and story)", default: "all" }
+      voices: { description: "Kokoro voices, comma separated (pack/all use the first)", default: "bm_fable" }
       speed: { description: "Speaking speed (1 = normal)", default: "0.9" }
 
 permissions: { contents: write }
@@ -39,11 +39,11 @@ jobs:
           rm -rf voice && mkdir samples && cp /tmp/s/*.mp3 samples/
           git add samples && git commit -qm "Voice samples" && git push -f origin voice-samples
       - name: Save it in the repository
-        if: inputs.mode == 'pack'
+        if: inputs.mode != 'samples'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add voice/narration.json
+          git add voice/narration.json voice/index.json voice/clips 2>/dev/null || git add voice/narration.json
           git diff --cached --quiet && echo "no change" && exit 0
           git commit -m "Record the intro narration (${{ inputs.voices }})"
           git push

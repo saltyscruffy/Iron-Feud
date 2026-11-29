@@ -1,0 +1,891 @@
+[
+ {
+  "id": "v17uqs",
+  "kind": "lesson",
+  "text": "Welcome to Iron Feud! This is {C}, your capital, and these two are your Ironlings - your soldiers. In every lesson I'll show you something first, then you'll have a go.",
+  "say": "Welcome to Iron Feud! This is your capital, and these two are your Ironlings... your soldiers. In every lesson I'll show you something first, then you'll have a go.",
+  "speed": 0.86
+ },
+ {
+  "id": "zzqcc",
+  "kind": "lesson",
+  "text": "First, the camera. Drag on the map to turn the island and scroll to zoom in and out. On a phone: drag with one finger, pinch to zoom. Try it now.",
+  "say": "First, the camera. Drag on the map to turn the island and scroll to zoom in and out. On a phone: drag with one finger, pinch to zoom. Try it now.",
+  "speed": 0.86
+ },
+ {
+  "id": "15akfg7",
+  "kind": "lesson",
+  "text": "Watch me move your horseman. First I click him to select him...",
+  "say": "Watch me move your horseman. First I click him to select him...",
+  "speed": 0.86
+ },
+ {
+  "id": "ziyq4v",
+  "kind": "lesson",
+  "text": "...and the green tiles show everywhere he can go today. Horsemen ride up to 3 tiles. Now I click where he should go.",
+  "say": "...and the green tiles show everywhere he can go today. Horsemen ride up to 3 tiles. Now I click where he should go.",
+  "speed": 0.86
+ },
+ {
+  "id": "r1fm9c",
+  "kind": "lesson",
+  "text": "There he goes.",
+  "say": "There he goes.",
+  "speed": 0.86
+ },
+ {
+  "id": "167cjpl",
+  "kind": "lesson",
+  "text": "Your turn! Click your warrior, then click the glowing tile next to him. Warriors are tough, but slow: they walk 1 tile a day.",
+  "say": "Your turn! Click your warrior, then click the glowing tile next to him. Warriors are tough, but slow: they walk 1 tile a day.",
+  "speed": 0.86
+ },
+ {
+  "id": "1b3tksw",
+  "kind": "lesson",
+  "text": "Each Ironling can move once a day. Forests cost 2 moves, mountains block the way, and rivers stop you where you step in. When all your orders are given, press End turn (or Enter).",
+  "say": "Each Ironling can move once a day. Forests cost 2 moves, mountains block the way, and rivers stop you where you step in. When all your orders are given, press End turn (or Enter).",
+  "speed": 0.86
+ },
+ {
+  "id": "619hmh",
+  "kind": "lesson",
+  "text": "The other kingdoms took their turns, and it's a new day - your Ironlings can move again. That's the heart of the game: move, then end your turn.",
+  "say": "The other kingdoms took their turns, and it's a new day... your Ironlings can move again. That's the heart of the game: move, then end your turn.",
+  "speed": 0.86
+ },
+ {
+  "id": "d6zebv",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Fighting - attack from range and up close, and use cover and numbers.",
+  "say": "Lesson complete! Next up: Fighting... attack from range and up close, and use cover and numbers.",
+  "speed": 0.86
+ },
+ {
+  "id": "1m945c2",
+  "kind": "lesson",
+  "text": "Bandits have walked right up to your capital! When an enemy is in reach, the tile under it turns red. How hard you hit depends on attack, defence and health - a wounded Ironling hits back weaker.",
+  "say": "Bandits have walked right up to your capital! When an enemy is in reach, the tile under it turns red. How hard you hit depends on attack, defence and health... a wounded Ironling hits back weaker.",
+  "speed": 0.86
+ },
+ {
+  "id": "1irc677",
+  "kind": "lesson",
+  "text": "Archers shoot from up to 3 tiles away, and the target can't hit back. Watch.",
+  "say": "Archers shoot from up to 3 tiles away, and the target can't hit back. Watch.",
+  "speed": 0.86
+ },
+ {
+  "id": "wqsioq",
+  "kind": "lesson",
+  "text": "The red tile is a target in range. Fire!",
+  "say": "The red tile is a target in range. Fire!",
+  "speed": 0.86
+ },
+ {
+  "id": "1fibbqz",
+  "kind": "lesson",
+  "text": "A direct hit - the bandit is badly hurt.",
+  "say": "A direct hit... the bandit is badly hurt.",
+  "speed": 0.86
+ },
+ {
+  "id": "a4mp5s",
+  "kind": "lesson",
+  "text": "Finish him off! Click your warrior, then click the red tile. Warriors must stand next to their target, and they take a hit back.",
+  "say": "Finish him off! Click your warrior, then click the red tile. Warriors must stand next to their target, and they take a hit back.",
+  "speed": 0.86
+ },
+ {
+  "id": "txq2z1",
+  "kind": "lesson",
+  "text": "This one is hiding in the forest, so he's harder to beat. Ironlings defend +30% in forests, +50% in their own cities and even more behind walls. But numbers help: every friend next to the target adds to your attack.",
+  "say": "This one is hiding in the forest, so he's harder to beat. Ironlings defend plus 30% in forests, plus 50% in their own cities and even more behind walls. But numbers help: every friend next to the target adds to your attack.",
+  "speed": 0.86
+ },
+ {
+  "id": "k9au5c",
+  "kind": "lesson",
+  "text": "Your horseman can ride and still attack on the same day. Click him, ride next to the bandit, then click the red tile.",
+  "say": "Your horseman can ride and still attack on the same day. Click him, ride next to the bandit, then click the red tile.",
+  "speed": 0.86
+ },
+ {
+  "id": "157qixl",
+  "kind": "lesson",
+  "text": "Each Ironling can move and attack once a day (archers move or shoot). Hurt Ironlings heal a little every day, and faster in your own cities.",
+  "say": "Each Ironling can move and attack once a day (archers move or shoot). Hurt Ironlings heal a little every day, and faster in your own cities.",
+  "speed": 0.86
+ },
+ {
+  "id": "l2jhd4",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Taking cities - capture villages to earn more stars every day.",
+  "say": "Lesson complete! Next up: Taking cities... capture villages to earn more stars every day.",
+  "speed": 0.86
+ },
+ {
+  "id": "16fq7ms",
+  "kind": "lesson",
+  "text": "Cities are everything. Each one pays you ⭐ stars every day, and stars buy troops, walls and research. Your horseman is standing in the village of Ashford.",
+  "say": "Cities are everything. Each one pays you stars every day, and stars buy troops, walls and research. Your horseman is standing in the village of Ashford.",
+  "speed": 0.86
+ },
+ {
+  "id": "1hzllel",
+  "kind": "lesson",
+  "text": "To take a city, an Ironling has to start its day standing on it. Then you press Capture. Watch.",
+  "say": "To take a city, an Ironling has to start its day standing on it. Then you press Capture. Watch.",
+  "speed": 0.86
+ },
+ {
+  "id": "1iz4y4w",
+  "kind": "lesson",
+  "text": "Ashford is yours! Look at the top bar: your stars per day just went up.",
+  "say": "Ashford is yours! Look at the top bar: your stars per day just went up.",
+  "speed": 0.86
+ },
+ {
+  "id": "1rkc6kc",
+  "kind": "lesson",
+  "text": "Now the village of Brookmere. Move your warrior onto it.",
+  "say": "Now the village of Brookmere. Move your warrior onto it.",
+  "speed": 0.86
+ },
+ {
+  "id": "fy2k4l",
+  "kind": "lesson",
+  "text": "He can't capture yet - he only just arrived. End your turn, and he'll start tomorrow standing on the village.",
+  "say": "He can't capture yet... he only just arrived. End your turn, and he'll start tomorrow standing on the village.",
+  "speed": 0.86
+ },
+ {
+  "id": "1ol4rfi",
+  "kind": "lesson",
+  "text": "Now: select your warrior and press 🏳 Capture this city.",
+  "say": "Now: select your warrior and press Capture this city.",
+  "speed": 0.86
+ },
+ {
+  "id": "1jtncnk",
+  "kind": "lesson",
+  "text": "Careful: enemies take cities from you the same way. A city with standing walls can't be captured until the walls are knocked down - and a capital is worth guarding well.",
+  "say": "Careful: enemies take cities from you the same way. A city with standing walls can't be captured until the walls are knocked down... and a capital is worth guarding well.",
+  "speed": 0.86
+ },
+ {
+  "id": "1lwt8hw",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Training and building - train ironlings and raise walls with a builder.",
+  "say": "Lesson complete! Next up: Training and building... train ironlings and raise walls with a builder.",
+  "speed": 0.86
+ },
+ {
+  "id": "19h3ef6",
+  "kind": "lesson",
+  "text": "You spend stars in your cities. Let's train a new Ironling. I click the capital...",
+  "say": "You spend stars in your cities. Let's train a new Ironling. I click the capital...",
+  "speed": 0.86
+ },
+ {
+  "id": "amcua3",
+  "kind": "lesson",
+  "text": "...and pick what to train. A warrior costs 2⭐.",
+  "say": "...and pick what to train. A warrior costs 2 .",
+  "speed": 0.86
+ },
+ {
+  "id": "1j00qei",
+  "kind": "lesson",
+  "text": "A fresh warrior! Each city trains one Ironling a day, and only while its own tile is empty.",
+  "say": "A fresh warrior! Each city trains one Ironling a day, and only while its own tile is empty.",
+  "speed": 0.86
+ },
+ {
+  "id": "1m1pha4",
+  "kind": "lesson",
+  "text": "How many Ironlings you can keep is your troop limit - the 🫧 counter at the top. More cities and more food raise it.",
+  "say": "How many Ironlings you can keep is your troop limit... the counter at the top. More cities and more food raise it.",
+  "speed": 0.86
+ },
+ {
+  "id": "eu7ska",
+  "kind": "lesson",
+  "text": "Builders build things - but only right where they stand. Yours is next to {C}, so it can work on the walls. Click {C}, then press 🧱 Build walls.",
+  "say": "Builders build things... but only right where they stand. Yours is next to your capital, so it can work on the walls. Click your capital, then press Build walls.",
+  "speed": 0.86
+ },
+ {
+  "id": "19o9c0c",
+  "kind": "lesson",
+  "text": "Building takes time - walls need a day of work, and the Builder must stay nearby. End your turn.",
+  "say": "Building takes time... walls need a day of work, and the Builder must stay nearby. End your turn.",
+  "speed": 0.86
+ },
+ {
+  "id": "1vpfki",
+  "kind": "lesson",
+  "text": "The walls are up! Ironlings behind walls are much harder to beat, and the city can't be captured while they stand. Builders can also raise towers that shoot at nearby enemies.",
+  "say": "The walls are up! Ironlings behind walls are much harder to beat, and the city can't be captured while they stand. Builders can also raise towers that shoot at nearby enemies.",
+  "speed": 0.86
+ },
+ {
+  "id": "1gy10ee",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Growing and research - harvest food for a bigger army, and research upgrades.",
+  "say": "Lesson complete! Next up: Growing and research... harvest food for a bigger army, and research upgrades.",
+  "speed": 0.86
+ },
+ {
+  "id": "5mi543",
+  "kind": "lesson",
+  "text": "Food raises your troop limit. There's fruit next to your capital, and your Builder is standing right beside it - Builders only build where they stand. Click your capital, then press 🍎 Harvest fruit.",
+  "say": "Food raises your troop limit. There's fruit next to your capital, and your Builder is standing right beside it... Builders only build where they stand. Click your capital, then press Harvest fruit.",
+  "speed": 0.86
+ },
+ {
+  "id": "12xxxaw",
+  "kind": "lesson",
+  "text": "Other things work the same way: ore pays extra stars, fish gives food, and Builders can set up camps for wood and stone, which research needs.",
+  "say": "Other things work the same way: ore pays extra stars, fish gives food, and Builders can set up camps for wood and stone, which research needs.",
+  "speed": 0.86
+ },
+ {
+  "id": "i5fv94",
+  "kind": "lesson",
+  "text": "Research makes your whole kingdom stronger. Open the 🔬 Research panel on the left.",
+  "say": "Research makes your whole kingdom stronger. Open the Research panel on the left.",
+  "speed": 0.86
+ },
+ {
+  "id": "pxdwwi",
+  "kind": "lesson",
+  "text": "Pick something! Weapons gives every Ironling more attack, Armour more defence. You can research one thing a day.",
+  "say": "Pick something! Weapons gives every Ironling more attack, Armour more defence. You can research one thing a day.",
+  "speed": 0.86
+ },
+ {
+  "id": "1qfw2l1",
+  "kind": "lesson",
+  "text": "Over a game you can unlock stone walls, stables for horsemen and knights, sailing and warships, monks and more.",
+  "say": "Over a game you can unlock stone walls, stables for horsemen and knights, sailing and warships, monks and more.",
+  "speed": 0.86
+ },
+ {
+  "id": "thg28a",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Your kingdom at a glance - the panels, the minimap, and how to win.",
+  "say": "Lesson complete! Next up: Your kingdom at a glance... the panels, the minimap, and how to win.",
+  "speed": 0.86
+ },
+ {
+  "id": "bh89sw",
+  "kind": "lesson",
+  "text": "A channel of sea cuts the island in two. The enemy capital is on the far side - and there's no way across on foot. To cross water you need Sailing (research) and a ⚓ harbour.",
+  "say": "A channel of sea cuts the island in two. The enemy capital is on the far side... and there's no way across on foot. To cross water you need Sailing (research) and a harbour.",
+  "speed": 0.86
+ },
+ {
+  "id": "17c9g6m",
+  "kind": "lesson",
+  "text": "Your warrior is standing on {C}'s harbour. Troops at a harbour can board a boat and sail up to 3 tiles. Click him, then click the glowing water tile.",
+  "say": "Your warrior is standing on your capital's harbour. Troops at a harbour can board a boat and sail up to 3 tiles. Click him, then click the glowing water tile.",
+  "speed": 0.86
+ },
+ {
+  "id": "1mmxxda",
+  "kind": "lesson",
+  "text": "He's afloat now. Careful: troops in boats fight badly - keep them away from warships. End your turn.",
+  "say": "He's afloat now. Careful: troops in boats fight badly... keep them away from warships. End your turn.",
+  "speed": 0.86
+ },
+ {
+  "id": "c7g3px",
+  "kind": "lesson",
+  "text": "Boats sail 3 tiles a day and can step ashore on any beach. Land him on the far side - click the glowing tile.",
+  "say": "Boats sail 3 tiles a day and can step ashore on any beach. Land him on the far side... click the glowing tile.",
+  "speed": 0.86
+ },
+ {
+  "id": "r6x0o0",
+  "kind": "lesson",
+  "text": "Now the navy. A city with a harbour can train warships: they sail 3, shoot 2 tiles and never leave the water. Watch.",
+  "say": "Now the navy. A city with a harbour can train warships: they sail 3, shoot 2 tiles and never leave the water. Watch.",
+  "speed": 0.86
+ },
+ {
+  "id": "np8kkr",
+  "kind": "lesson",
+  "text": "Your warship is ready. And look - a bandit boat is creeping down the channel! New Ironlings can act from tomorrow.",
+  "say": "Your warship is ready. And look... a bandit boat is creeping down the channel! New Ironlings can act from tomorrow.",
+  "speed": 0.86
+ },
+ {
+  "id": "xarvo8",
+  "kind": "lesson",
+  "text": "End your turn, then we'll sink it.",
+  "say": "End your turn, then we'll sink it.",
+  "speed": 0.86
+ },
+ {
+  "id": "eaztmn",
+  "kind": "lesson",
+  "text": "Select your warship, sail within 2 tiles of the boat, then click its red tile. Warships can sail and shoot on the same day.",
+  "say": "Select your warship, sail within 2 tiles of the boat, then click its red tile. Warships can sail and shoot on the same day.",
+  "speed": 0.86
+ },
+ {
+  "id": "2snp9y",
+  "kind": "lesson",
+  "text": "That's the sea! Scout ships sail 5 and see far but can't fight. On The Isles every kingdom starts with a harbour - and every war is a sea invasion.",
+  "say": "That's the sea! Scout ships sail 5 and see far but can't fight. On The Isles every kingdom starts with a harbour... and every war is a sea invasion.",
+  "speed": 0.86
+ },
+ {
+  "id": "e0z6jc",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Monks and healing - patch up your wounded with a monk, and train one of your own.",
+  "say": "Lesson complete! Next up: Monks and healing... patch up your wounded with a monk, and train one of your own.",
+  "speed": 0.86
+ },
+ {
+  "id": "mdf6y6",
+  "kind": "lesson",
+  "text": "A hard battle has left your warrior and archer badly hurt - look at their health bars. Ironlings heal a little each day on their own, but a monk is much faster.",
+  "say": "A hard battle has left your warrior and archer badly hurt... look at their health bars. Ironlings heal a little each day on their own, but a monk is much faster.",
+  "speed": 0.86
+ },
+ {
+  "id": "17dbzx2",
+  "kind": "lesson",
+  "text": "Watch: I select the monk, and every hurt friend next to him gets a gold tile.",
+  "say": "Watch: I select the monk, and every hurt friend next to him gets a gold tile.",
+  "speed": 0.86
+ },
+ {
+  "id": "ziiyf0",
+  "kind": "lesson",
+  "text": "Healed! A monk restores a random 25% to 90% of an Ironling's health. Each monk heals once a day.",
+  "say": "Healed! A monk restores a random 25% to 90% of an Ironling's health. Each monk heals once a day.",
+  "speed": 0.86
+ },
+ {
+  "id": "tj0iua",
+  "kind": "lesson",
+  "text": "End your turn so the monk can heal again.",
+  "say": "End your turn so the monk can heal again.",
+  "speed": 0.86
+ },
+ {
+  "id": "1lgt2gf",
+  "kind": "lesson",
+  "text": "Your turn: select the monk, then click the gold tile under the archer.",
+  "say": "Your turn: select the monk, then click the gold tile under the archer.",
+  "speed": 0.86
+ },
+ {
+  "id": "n1oyw2",
+  "kind": "lesson",
+  "text": "Monks need the Faith research - you have it. Train a second monk: click {C}, then press ✚ Monk.",
+  "say": "Monks need the Faith research... you have it. Train a second monk: click your capital, then press Monk.",
+  "speed": 0.86
+ },
+ {
+  "id": "h5s3hi",
+  "kind": "lesson",
+  "text": "Monks are fragile and can't capture cities, so keep them one step behind the front line, next to the fighters who need them.",
+  "say": "Monks are fragile and can't capture cities, so keep them one step behind the front line, next to the fighters who need them.",
+  "speed": 0.86
+ },
+ {
+  "id": "f3vtii",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Relics and quests - race for a quest prize, and have your hero claim a legendary relic.",
+  "say": "Lesson complete! Next up: Relics and quests... race for a quest prize, and have your hero claim a legendary relic.",
+  "speed": 0.86
+ },
+ {
+  "id": "adx0i8",
+  "kind": "lesson",
+  "text": "📜 Quests pop up for every kingdom every so often: a lost treasure to grab, a hill to hold for 3 days, or a bounty on enemy Ironlings. The winner takes a pile of stars. A treasure chest has washed up here!",
+  "say": "Quests pop up for every kingdom every so often: a lost treasure to grab, a hill to hold for 3 days, or a bounty on enemy Ironlings. The winner takes a pile of stars. A treasure chest has washed up here!",
+  "speed": 0.86
+ },
+ {
+  "id": "s6u5vv",
+  "kind": "lesson",
+  "text": "Be first! Ride your horseman onto the chest.",
+  "say": "Be first! Ride your horseman onto the chest.",
+  "speed": 0.86
+ },
+ {
+  "id": "1a1y80i",
+  "kind": "lesson",
+  "text": "✨ Relics are legendary items. They sleep until mid-game, then wake - here, Excalibur (+2 attack) is already awake. Only your named Hero, a Hero (5 victories) or a Lord can claim one.",
+  "say": "Relics are legendary items. They sleep until mid-game, then wake... here, Excalibur (plus 2 attack) is already awake. Only your named Hero, a Hero (5 victories) or a Lord can claim one.",
+  "speed": 0.86
+ },
+ {
+  "id": "f5max",
+  "kind": "lesson",
+  "text": "{N} is your named Hero. Walk him onto the sword in the stone.",
+  "say": "This is your named Hero. Walk him onto the sword in the stone.",
+  "speed": 0.86
+ },
+ {
+  "id": "1fjfxp0",
+  "kind": "lesson",
+  "text": "Claiming takes a whole turn: he must start the day on the relic and not move. End your turn.",
+  "say": "Claiming takes a whole turn: he must start the day on the relic and not move. End your turn.",
+  "speed": 0.86
+ },
+ {
+  "id": "25t49x",
+  "kind": "lesson",
+  "text": "Now select him and press ✨ Claim the relic.",
+  "say": "Now select him and press Claim the relic.",
+  "speed": 0.86
+ },
+ {
+  "id": "le5vdi",
+  "kind": "lesson",
+  "text": "Each relic is one of a kind: the Aegis shield, Winged Sandals, the Iron Crown and more. If the carrier falls, the relic drops where he stood - for anyone to take. And somewhere a Drowned Altar hides the darkest relic of all...",
+  "say": "Each relic is one of a kind: the Aegis shield, Winged Sandals, the Iron Crown and more. If the carrier falls, the relic drops where he stood... for anyone to take. And somewhere a Drowned Altar hides the darkest relic of all...",
+  "speed": 0.86
+ },
+ {
+  "id": "z1x4fj",
+  "kind": "lesson",
+  "text": "Lesson complete! That was the last lesson. You know everything you need - now go and win an island!",
+  "say": "Lesson complete! That was the last lesson. You know everything you need... now go and win an island!",
+  "speed": 0.86
+ },
+ {
+  "id": "gquyid",
+  "kind": "lesson",
+  "text": "The buttons on the left open everything you need to know. 📜 Events tells you what's happening on the island. Open it.",
+  "say": "The buttons on the left open everything you need to know. Events tells you what's happening on the island. Open it.",
+  "speed": 0.86
+ },
+ {
+  "id": "jkyk23",
+  "kind": "lesson",
+  "text": "👑 Kingdoms shows every kingdom: cities, troops and score. Open it.",
+  "say": "Kingdoms shows every kingdom: cities, troops and score. Open it.",
+  "speed": 0.86
+ },
+ {
+  "id": "rjfu5l",
+  "kind": "lesson",
+  "text": "🏆 Victory shows how this game can be won - and warns you when someone is close. Open it.",
+  "say": "Victory shows how this game can be won... and warns you when someone is close. Open it.",
+  "speed": 0.86
+ },
+ {
+  "id": "xmp37g",
+  "kind": "lesson",
+  "text": "The minimap shows the whole island - click it to jump anywhere. Press + to zoom it in.",
+  "say": "The minimap shows the whole island... click it to jump anywhere. Press + to zoom it in.",
+  "speed": 0.86
+ },
+ {
+  "id": "xcbmrk",
+  "kind": "lesson",
+  "text": "⚙ Game has pause, speed and saving. Press M at any time for the main menu.",
+  "say": "Game has pause, speed and saving. Press M at any time for the main menu.",
+  "speed": 0.86
+ },
+ {
+  "id": "17erfrw",
+  "kind": "lesson",
+  "text": "How to win: conquest (be the last kingdom standing), domination (hold most of the cities for a while), a wonder (build one and defend it), or the best score when time runs out. You're ready, commander!",
+  "say": "How to win: conquest (be the last kingdom standing), domination (hold most of the cities for a while), a wonder (build one and defend it), or the best score when time runs out. You're ready, commander!",
+  "speed": 0.86
+ },
+ {
+  "id": "xcivb4",
+  "kind": "lesson",
+  "text": "Lesson complete! Next up: Boats and warships - board a boat at a harbour, land on another shore, and sink an enemy boat.",
+  "say": "Lesson complete! Next up: Boats and warships... board a boat at a harbour, land on another shore, and sink an enemy boat.",
+  "speed": 0.86
+ },
+ {
+  "id": "i6b73t",
+  "kind": "story",
+  "text": "Long ago, the Iron Crown bound every kingdom of the islands in peace.",
+  "say": "Long ago, the Iron Crown bound every kingdom of the islands in peace.",
+  "speed": 0.8
+ },
+ {
+  "id": "i8d4na",
+  "kind": "story",
+  "text": "Then the Crown was stolen - and the islands fell into feud.",
+  "say": "Then the Crown was stolen... and the islands fell into feud.",
+  "speed": 0.8
+ },
+ {
+  "id": "121dkjj",
+  "kind": "story",
+  "text": "Now {K} lands on a wild shore, with a handful of brave Ironlings and an old map.",
+  "say": "Now our people land on a wild shore... with a handful of brave Ironlings, and an old map.",
+  "speed": 0.8
+ },
+ {
+  "id": "1ddnam3",
+  "kind": "story",
+  "text": "Ashford lies ahead. Take it, and we have a foothold.",
+  "say": "Ashford lies ahead. Take it, and we have a foothold.",
+  "speed": 0.8
+ },
+ {
+  "id": "1s9spvh",
+  "kind": "story",
+  "text": "Ashford is ours.",
+  "say": "Ashford is ours.",
+  "speed": 0.8
+ },
+ {
+  "id": "zide0d",
+  "kind": "story",
+  "text": "The townsfolk whisper of a warlord in the eastern hills who knows where the Crown was taken.",
+  "say": "The townsfolk whisper of a warlord in the eastern hills who knows where the Crown was taken.",
+  "speed": 0.8
+ },
+ {
+  "id": "mtcmgk",
+  "kind": "story",
+  "text": "Warlord Hrok rules the eastern hills from behind stout walls.",
+  "say": "Warlord Hrok rules the eastern hills from behind stout walls.",
+  "speed": 0.8
+ },
+ {
+  "id": "1ycmqs6",
+  "kind": "story",
+  "text": "He boasts that he once held the Iron Crown - and sold it to the Sea Kings for a ship full of gold.",
+  "say": "He boasts that he once held the Iron Crown... and sold it to the Sea Kings for a ship full of gold.",
+  "speed": 0.8
+ },
+ {
+  "id": "120va27",
+  "kind": "story",
+  "text": "Break his hold, and the road to the sea lies open.",
+  "say": "Break his hold, and the road to the sea lies open.",
+  "speed": 0.8
+ },
+ {
+  "id": "qvq90s",
+  "kind": "story",
+  "text": "Hrok's hold has fallen.",
+  "say": "Hrok's hold has fallen.",
+  "speed": 0.8
+ },
+ {
+  "id": "zsbjh3",
+  "kind": "story",
+  "text": "In his vaults: a chart of the strait, and the seal of the Sea Kings.",
+  "say": "In his vaults: a chart of the strait, and the seal of the Sea Kings.",
+  "speed": 0.8
+ },
+ {
+  "id": "lh17xm",
+  "kind": "story",
+  "text": "The Sea Kings guard the strait with warships and fire.",
+  "say": "The Sea Kings guard the strait with warships and fire.",
+  "speed": 0.8
+ },
+ {
+  "id": "k687ve",
+  "kind": "story",
+  "text": "Our warship can carry three Ironlings at a time.",
+  "say": "Our warship can carry three Ironlings at a time.",
+  "speed": 0.8
+ },
+ {
+  "id": "11562uz",
+  "kind": "story",
+  "text": "Ferry the army over, land beside their capital, and take it.",
+  "say": "Ferry the army over, land beside their capital, and take it.",
+  "speed": 0.8
+ },
+ {
+  "id": "1kqtcgs",
+  "kind": "story",
+  "text": "The Sea Kings are broken.",
+  "say": "The Sea Kings are broken.",
+  "speed": 0.8
+ },
+ {
+  "id": "1to9jqo",
+  "kind": "story",
+  "text": "Their last captain names the true thief: the Iron King - and his endless Horde.",
+  "say": "Their last captain names the true thief: the Iron King... and his endless Horde.",
+  "speed": 0.8
+ },
+ {
+  "id": "1lbf50a",
+  "kind": "story",
+  "text": "The Iron King has heard of {K}. His Horde is marching.",
+  "say": "The Iron King has heard of us. His Horde is marching.",
+  "speed": 0.8
+ },
+ {
+  "id": "amekqw",
+  "kind": "story",
+  "text": "We cannot beat them in the open field.",
+  "say": "We cannot beat them in the open field.",
+  "speed": 0.8
+ },
+ {
+  "id": "luriyn",
+  "kind": "story",
+  "text": "Hold the capital for twenty days, and the Horde will break against our walls.",
+  "say": "Hold the capital for twenty days, and the Horde will break against our walls.",
+  "speed": 0.8
+ },
+ {
+  "id": "1gghlyd",
+  "kind": "story",
+  "text": "The Horde is spent. Their banners lie in the mud.",
+  "say": "The Horde is spent. Their banners lie in the mud.",
+  "speed": 0.8
+ },
+ {
+  "id": "1gx0ht1",
+  "kind": "story",
+  "text": "Now we march on the Iron King himself.",
+  "say": "Now we march on the Iron King himself.",
+  "speed": 0.8
+ },
+ {
+  "id": "14rgfw4",
+  "kind": "story",
+  "text": "Beyond the fortress of Ashford Gate sits the Iron King, the stolen Crown upon his brow.",
+  "say": "Beyond the fortress of Ashford Gate sits the Iron King, the stolen Crown upon his brow.",
+  "speed": 0.8
+ },
+ {
+  "id": "cgescw",
+  "kind": "story",
+  "text": "Every kingdom of the islands is watching.",
+  "say": "Every kingdom of the islands is watching.",
+  "speed": 0.8
+ },
+ {
+  "id": "vbfpbj",
+  "kind": "story",
+  "text": "Take his capital - and bring the Iron Crown home.",
+  "say": "Take his capital... and bring the Iron Crown home.",
+  "speed": 0.8
+ },
+ {
+  "id": "1vi53hx",
+  "kind": "story",
+  "text": "The Iron King has fallen.",
+  "say": "The Iron King has fallen.",
+  "speed": 0.8
+ },
+ {
+  "id": "1fyvyu7",
+  "kind": "story",
+  "text": "{H} lifts the Iron Crown, and the islands kneel - not in fear, but in peace.",
+  "say": "Our ruler lifts the Iron Crown... and the islands kneel. Not in fear... but in peace.",
+  "speed": 0.8
+ },
+ {
+  "id": "10rfp7r",
+  "kind": "story",
+  "text": "The feud is over. For now...",
+  "say": "The feud is over. For now...",
+  "speed": 0.8
+ },
+ {
+  "id": "15zrhv4",
+  "kind": "story",
+  "text": "Years have passed since the Iron Crown came home.",
+  "say": "Years have passed since the Iron Crown came home.",
+  "speed": 0.8
+ },
+ {
+  "id": "ps0vhh",
+  "kind": "story",
+  "text": "But in the north, Warlord Grask has gathered what is left of the Horde.",
+  "say": "But in the north, Warlord Grask has gathered what is left of the Horde.",
+  "speed": 0.8
+ },
+ {
+  "id": "1fyakpa",
+  "kind": "story",
+  "text": "Queen Aelith of the southern shore stands in his way - alone, and wary of {K}.",
+  "say": "Queen Aelith of the southern shore stands in his way... alone, and wary of us.",
+  "speed": 0.8
+ },
+ {
+  "id": "1pjhf81",
+  "kind": "story",
+  "text": "Win her trust. Talk to her: a gift opens doors that swords cannot.",
+  "say": "Win her trust. Talk to her: a gift opens doors that swords cannot.",
+  "speed": 0.8
+ },
+ {
+  "id": "m2327i",
+  "kind": "story",
+  "text": "Aelith takes your hand.",
+  "say": "Aelith takes your hand.",
+  "speed": 0.8
+ },
+ {
+  "id": "7kairu",
+  "kind": "story",
+  "text": "\"Grask will come for us both,\" she says. \"Then let him find us together.\"",
+  "say": "\"Grask will come for us both,\" she says. \"Then let him find us together.\"",
+  "speed": 0.8
+ },
+ {
+  "id": "ja6b7",
+  "kind": "story",
+  "text": "Autumn is ending. Grask has pulled back to Frostholm for the winter.",
+  "say": "Autumn is ending. Grask has pulled back to Frostholm for the winter.",
+  "speed": 0.8
+ },
+ {
+  "id": "1to38zw",
+  "kind": "story",
+  "text": "He thinks nobody marches in the snow.",
+  "say": "He thinks nobody marches in the snow.",
+  "speed": 0.8
+ },
+ {
+  "id": "xzucd8",
+  "kind": "story",
+  "text": "Food will run short and the days will be cold. Strike before the thaw.",
+  "say": "Food will run short and the days will be cold. Strike before the thaw.",
+  "speed": 0.8
+ },
+ {
+  "id": "qt1mdc",
+  "kind": "story",
+  "text": "Frostholm falls in a storm of snow.",
+  "say": "Frostholm falls in a storm of snow.",
+  "speed": 0.8
+ },
+ {
+  "id": "1q38vrs",
+  "kind": "story",
+  "text": "Among Grask's letters: a pact with the Sea Raiders of the eastern isle.",
+  "say": "Among Grask's letters: a pact with the Sea Raiders of the eastern isle.",
+  "speed": 0.8
+ },
+ {
+  "id": "tuykte",
+  "kind": "story",
+  "text": "The Sea Raiders burn every ship that sails the strait.",
+  "say": "The Sea Raiders burn every ship that sails the strait.",
+  "speed": 0.8
+ },
+ {
+  "id": "1t0k8mh",
+  "kind": "story",
+  "text": "Our warships carry three Ironlings each - and they can set an enemy ship ablaze.",
+  "say": "Our warships carry three Ironlings each... and they can set an enemy ship ablaze.",
+  "speed": 0.8
+ },
+ {
+  "id": "1nv8sww",
+  "kind": "story",
+  "text": "Ferry the army across, and take their capital.",
+  "say": "Ferry the army across, and take their capital.",
+  "speed": 0.8
+ },
+ {
+  "id": "1puv9k2",
+  "kind": "story",
+  "text": "The Raiders' fleet lies at the bottom of the strait.",
+  "say": "The Raiders' fleet lies at the bottom of the strait.",
+  "speed": 0.8
+ },
+ {
+  "id": "x5usr1",
+  "kind": "story",
+  "text": "But a rider brings dark news: Grask the Younger has risen - and he is whispering to Aelith.",
+  "say": "But a rider brings dark news: Grask the Younger has risen... and he is whispering to Aelith.",
+  "speed": 0.8
+ },
+ {
+  "id": "rs5gd9",
+  "kind": "story",
+  "text": "Grask the Younger marches south with his father's Horde.",
+  "say": "Grask the Younger marches south with his father's Horde.",
+  "speed": 0.8
+ },
+ {
+  "id": "1glzx4c",
+  "kind": "story",
+  "text": "Queen Aelith has sworn to stand with us.",
+  "say": "Queen Aelith has sworn to stand with us.",
+  "speed": 0.8
+ },
+ {
+  "id": "yxa33",
+  "kind": "story",
+  "text": "Hold the capital. Whatever happens - hold it.",
+  "say": "Hold the capital. Whatever happens... hold it.",
+  "speed": 0.8
+ },
+ {
+  "id": "1bh5wuv",
+  "kind": "story",
+  "text": "The walls held. Aelith's banners withdraw in shame.",
+  "say": "The walls held. Aelith's banners withdraw in shame.",
+  "speed": 0.8
+ },
+ {
+  "id": "15gm9d9",
+  "kind": "story",
+  "text": "Behind it all, a single name: the Usurper, who sits on a stolen throne at the heart of the island.",
+  "say": "Behind it all, a single name: the Usurper, who sits on a stolen throne at the heart of the island.",
+  "speed": 0.8
+ },
+ {
+  "id": "1xrmset",
+  "kind": "story",
+  "text": "The Usurper rules from the heart of the island, behind double walls.",
+  "say": "The Usurper rules from the heart of the island, behind double walls.",
+  "speed": 0.8
+ },
+ {
+  "id": "3mbvbx",
+  "kind": "story",
+  "text": "Harald the Wanderer has sworn to stand with {K}. Aelith still hates us.",
+  "say": "Harald the Wanderer has sworn to stand with us. Aelith still hates us.",
+  "speed": 0.8
+ },
+ {
+  "id": "z6c4m1",
+  "kind": "story",
+  "text": "Make friends where you can. Then end this feud - for good.",
+  "say": "Make friends where you can. Then end this feud... for good.",
+  "speed": 0.8
+ },
+ {
+  "id": "w17d09",
+  "kind": "story",
+  "text": "The Usurper is gone.",
+  "say": "The Usurper is gone.",
+  "speed": 0.8
+ },
+ {
+  "id": "8136ia",
+  "kind": "story",
+  "text": "{H} stands where every feud began - and, for the first time, nobody draws a sword.",
+  "say": "Our ruler stands where every feud began... and, for the first time, nobody draws a sword.",
+  "speed": 0.8
+ },
+ {
+  "id": "1tyqwnn",
+  "kind": "story",
+  "text": "The End of Book II.",
+  "say": "The End of Book II.",
+  "speed": 0.8
+ }
+]
