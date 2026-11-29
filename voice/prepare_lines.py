@@ -28,6 +28,10 @@ def speakable(t):
     t = re.sub(r"[\U0001F000-\U0001FFFF☀-➿⬀-⯿️←-⇿▸▶◀↻✚★⭐]", " ", t)
     t = t.replace("{C}'s", "your capital's").replace("{C}, your capital", "your capital").replace("{C}", "your capital")
     t = t.replace("{N} is your named Hero", "This is your named Hero").replace("{N}", "your Hero")
+    t = re.sub(r"^\s*Defeat\s+(?=[A-Z])", "Defeat. ", t)   # the heading, then a pause
+    t = t.replace("THE END", "The end")
+    for r, w in (("V", "Five"), ("IV", "Four"), ("III", "Three"), ("II", "Two"), ("I", "One")):
+        t = re.sub(r"\b(Chapter|Book) " + r + r"\b", r"\1 " + w, t)
     t = re.sub(r"\+(\d)", r"plus \1", t)
     t = re.sub(r"\bx(\d+(?:\.\d+)?)", r"times \1", t)
     t = re.sub(r"(\d+)/(\d+)", r"\1 of \2", t)

@@ -8246,6 +8246,12 @@ body.cut #dock,body.cut #pops,body.cut #selcard,body.cut #topbar,body.cut #mapct
 #topbar .tb-name{font:700 15px Georgia,serif;color:#f6e7c1;display:flex;align-items:center;gap:7px}
 #topbar .tb-name i{display:inline-block;width:12px;height:12px;border-radius:3px}
 #topbar .tb-turn{margin-left:auto;font-weight:700;padding:3px 10px;border-radius:12px;background:#3a4252}#topbar .tb-turn.mine{background:#c9821b;color:#fff}
+#minishow{display:none;position:absolute;right:10px;top:54px;z-index:4;width:40px;height:40px;padding:0;border-radius:10px;font-size:20px;background:rgba(12,15,20,.85);border:1px solid #33404f}
+body.nomini #mini,body.nomini #minizoom{display:none!important}body.nomini #minishow{display:block}body.cut #minishow{visibility:hidden!important}
+#welcome{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,7,10,.6);backdrop-filter:blur(3px)}
+#welcome .wbox{max-width:460px;width:100%;background:rgba(20,24,31,.97);border:1px solid #b8862f;border-radius:16px;padding:22px 22px 16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:mgIn .3s ease-out}
+#welcome .wic{font-size:44px}#welcome .wt{font-size:16px;line-height:1.5;margin:6px 0 14px}#welcome .wt b{font:800 22px Georgia,serif;color:#e8c77a;display:block;margin-bottom:6px}
+#welcome .btns{display:flex;flex-direction:column;gap:8px}#welcome button{width:100%;padding:12px}
 #minizoom{position:absolute;right:14px;top:58px;z-index:4;display:flex;align-items:center;gap:2px;background:rgba(12,15,20,.8);border:1px solid #33404f;border-radius:6px;padding:1px}
 #minizoom button{margin:0;padding:0 7px;height:22px;background:transparent;border:0;font:700 15px system-ui;color:#efe6d2}#minizoom button:hover{background:#3d4d62}
 #minizoom span{font:600 11px system-ui;color:#c9b98f;min-width:20px;text-align:center}
@@ -8543,7 +8549,7 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
 <div id="mapctl"><div class="row2"><button onclick="nextCity(-1)" title="Previous city">◀ 🏠</button><button onclick="nextCity(1)" title="Next city (C)">🏠 ▶</button></div>
  <button onclick="nextUnit()" title="Next Ironling (N)">🫧 Next Ironling</button><button class="nextturn" id="ntbtn" onclick="endTurn()">End turn ▶</button></div><div id="tip"></div><div id="fcast"></div><div id="banner"></div>
 <div id="help">Drag: rotate · Right-drag / Shift-drag: pan · Wheel: zoom · Double-click: reset view · Click: select / act · Hover: inspect</div>
-<div id="labels" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div><div id="toast"></div><button id="viewbtn" onclick="resetCam()">⟲ View</button><div id="minizoom"><button onclick="miniZoom(-1)" title="Zoom the minimap out">−</button><span id="minizl">1×</span><button onclick="miniZoom(1)" title="Zoom the minimap in">+</button></div><canvas id="mini" width="360" height="360" title="Minimap - click to jump there, scroll or use + / − to zoom"></canvas>
+<div id="labels" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div><div id="toast"></div><button id="viewbtn" onclick="resetCam()">⟲ View</button><button id="minishow" onclick="miniShow(true)" title="Show the minimap">🗺</button><div id="minizoom"><button onclick="miniShow(false)" title="Hide the minimap">✕</button><button onclick="miniZoom(-1)" title="Zoom the minimap out">−</button><span id="minizl">1×</span><button onclick="miniZoom(1)" title="Zoom the minimap in">+</button></div><canvas id="mini" width="360" height="360" title="Minimap - click to jump there, scroll or use + / − to zoom"></canvas>
 <div id="err">Your browser could not start WebGL, so the 3D view can't run. Try Chrome, Edge or Firefox, and turn on hardware acceleration.</div></div>
 <div id="sv"><div class="box">
  <h2 style="margin:0 0 6px">💾 Save / Load</h2>
@@ -10612,6 +10618,7 @@ function noFog(fn){const on=!!(S&&S.fog);gl.uniform1f(U.uFogOn,0);gl.uniform1f(U
 function drawFog(t){}
 
 // ---- minimap
+function miniShow(on){OPT.mini=on;saveOpts();document.body.classList.toggle('nomini',!on)}
 const mini=document.getElementById('mini'),mg=mini.getContext('2d');let miniBase=null,miniKey='';
 function drawMini(){if(!S)return;const N=S.N,W=mini.width,s=W/N;
  if(miniKey!==mapKey){miniKey=mapKey;miniBase=document.createElement('canvas');miniBase.width=miniBase.height=W;const b=miniBase.getContext('2d');
@@ -10853,7 +10860,7 @@ const LS={get(k,d){try{const v=localStorage.getItem('ironfeud.'+k);return v?Obje
  set(k,v){try{localStorage.setItem('ironfeud.'+k,JSON.stringify(v))}catch(e){}}};
 Object.assign(MP,LS.get('mp',{tok:'',name:'',chatSeen:0}));const mpSave=()=>LS.set('mp',{tok:MP.tok,name:MP.name,chatSeen:MP.chatSeen});
 const OPT=LS.get('opts',{master:80,music:45,fx:80,mute:false,res:'high',names:true,hp:'always',water:true,menubg:true,confirmEnd:true,turnSound:true,speed:0.6});
-if(OPT.daynight===undefined)OPT.daynight=true;if(OPT.voice===undefined)OPT.voice=true;if(OPT.amb===undefined)OPT.amb=60;if(OPT.touch1===undefined)OPT.touch1='pan';if(OPT.areas===undefined)OPT.areas='selected';if(OPT.weather===undefined)OPT.weather=true;if(OPT.cb===undefined)OPT.cb=false;
+if(OPT.daynight===undefined)OPT.daynight=true;if(OPT.voice===undefined)OPT.voice=true;if(OPT.mini===false)document.body.classList.add('nomini');if(OPT.amb===undefined)OPT.amb=60;if(OPT.touch1===undefined)OPT.touch1='pan';if(OPT.areas===undefined)OPT.areas='selected';if(OPT.weather===undefined)OPT.weather=true;if(OPT.cb===undefined)OPT.cb=false;
 const PROFILE=LS.get('profile',{civ:'romans',people:'',hero:'',capital:'',color:''});
 const SETUP=LS.get('setup',{});
 showNames=OPT.names;
@@ -11386,7 +11393,13 @@ async function introPlay(){if(INTRO)return;voxInit();auInit();voLoad();let el=do
   const sh=shots[si]||shots[0];camRun(sh[0],sh[1],7.5);ln.textContent=txt;ln.classList.add('on');await nap(500);const said=voxSay(txt);await nap(4100+txt.length*20);if(voxOn()&&!I.done)await Promise.race([said.then(()=>nap(500)),nap(9000)]);ln.classList.remove('on');await nap(1100)}
  if(!I.done){tt.classList.add('on');setTimeout(()=>{if(!I.done)voxSay('Iron Feud.',.8)},700);await nap(5200)}
  introEnd()}
-function introEnd(){const I=INTRO;if(!I)return;I.done=true;if(I.stop)I.stop();voxStop();document.removeEventListener('keydown',I.kd,true);
+const WELCOME_TXT='<b>Welcome to Iron Feud!</b><br>New here? The first lesson takes about five minutes, and shows you everything you need to start your own war.';
+function welcomeCheck(){if(LS.get('welcomed',{v:0}).v||GUEST()||RELAY||TUT||(INTRO&&!INTRO.done))return;const done=Object.keys(LS.get('tutdone',{})).length+Object.keys(LS.get('cpdone',{})).length;
+ LS.set('welcomed',{v:1});if(done)return;let el=document.getElementById('welcome');if(!el){el=document.createElement('div');el.id='welcome';document.body.appendChild(el)}
+ el.innerHTML=`<div class="wbox"><div class="wic">👑</div><div class="wt">${WELCOME_TXT}</div><div class="btns"><button class="go" onclick="welcomeGo(true)">▶ Play the first lesson</button><button class="ghost" onclick="welcomeGo(false)">I know how to play</button></div>
+  <div class="muted" style="margin-top:8px">Lessons are always in the menu under <b>How to play</b>.</div></div>`;el.classList.add('show');setTimeout(()=>voLine(WELCOME_TXT),300)}
+function welcomeGo(play){voxStop();const el=document.getElementById('welcome');if(el)el.remove();if(play)tutStart(LESSON_META[0][0])}
+function introEnd(){const I=INTRO;if(!I)return;I.done=true;if(I.stop)I.stop();voxStop();setTimeout(welcomeCheck,900);document.removeEventListener('keydown',I.kd,true);
  const el=document.getElementById('intro');const blk=el.querySelector('.blk');blk.style.opacity='1';LS.set('introSeen',{v:1});
  setTimeout(()=>{el.classList.remove('on');el.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));document.body.classList.remove('intro');INTRO=null;menuOpenFn(true)},1300)}
 function introCam(){const I=INTRO;if(!I||!I.cam)return false;const{A,B,t0,secs}=I.cam,k=Math.min(1,(performance.now()-t0)/1000/secs),e=k*k*(3-2*k);
@@ -11755,6 +11768,9 @@ async function cutscene(o){   // o: {kicker, title, lines, cams:[from,to], end}
   const r=await Promise.race([said.then(x=>x?'v':'n'),nap(400).then(()=>'t')]);if(r!=='n'&&!C.done)await Promise.race([said,nap(14000)]);await nap(r==='n'?1500+l.length*12:700)}
  voxStop();
  el.classList.remove('on');document.body.classList.remove('cut');await new Promise(r=>setTimeout(r,500));el.style.display='';CUT=null}
+function cpEndText(n,won,reason){const nx=CP_META[n+1];
+ if(won)return n==4?'<b style="font-size:17px">👑 THE END of Book I</b><br>You have won The Iron Crown. Book II, <b>The Broken Oath</b>, is waiting in the Story menu.':n==9?'<b style="font-size:17px">👑 THE END</b><br>You have finished The Broken Oath. Thank you for playing!':`<b style="font-size:17px">🏆 Chapter ${ROMAN[n%5]} won!</b><br>Next: <b>${nx[1]}</b>.`;
+ return `<b style="font-size:17px">Defeat</b><br>${reason=='time'?'We ran out of days.':reason=='ally lost'?'Queen Aelith has fallen - there is nobody left to make peace with.':reason=='fallen'?'Our kingdom has fallen.':'Our capital has fallen.'} The story isn't over - try again.`}
 function cpSteps(id){const n=CP_META.findIndex(m=>m[0]==id),M=CP_META[n];return{steps:[
   async T=>{const N=S.N||12,h=TC('home'),f=TC('far')||{x:N-2,y:N/2};
    await cutscene({kicker:`${n>=5?'Book II · ':''}Chapter ${ROMAN[n%5]}`,title:M[1],lines:M[5],cams:[{tx:N/2,tz:N/2,dist:22,pitch:.95,yaw:.2},{tx:(h.x+f.x)/2+.5,tz:(h.y+f.y)/2+.5,dist:11,pitch:.5,yaw:.75}]});
@@ -11766,8 +11782,8 @@ function cpSteps(id){const n=CP_META.findIndex(m=>m[0]==id),M=CP_META[n];return{
     const fin=n==4||n==9;
     await cutscene({kicker:fin?'Epilogue':'Victory',title:n==4?'The Iron Crown':n==9?'The Broken Oath':'',lines:M[6],cams:[{tx:h.x+.5,tz:h.y+.5,dist:8,pitch:.4,yaw:cam.yaw},{tx:N/2,tz:N/2,dist:20,pitch:1.0,yaw:cam.yaw+.6}]});
     if(n==4)achGive('crown');if(n==9)achGive('oath');const nx=CP_META[n+1];
-    coachSay(n==4?'<b style="font-size:17px">👑 THE END of Book I</b><br>You have won The Iron Crown. Book II, <b>The Broken Oath</b>, is waiting in the Story menu.':n==9?'<b style="font-size:17px">👑 THE END</b><br>You have finished The Broken Oath. Thank you for playing!':`<b style="font-size:17px">🏆 Chapter ${ROMAN[n%5]} won!</b><br>Next: <b>${nx[1]}</b>.`,{go:fin?'Back to the menu':'Next chapter ▸',alt:'Story',altFn:()=>tutQuit(true,'story')}).then(()=>{if(!fin)tutStart(nx[0]);else tutQuit(true,'story')})}
-   else{sfx('defeat');coachSay(`<b style="font-size:17px">Defeat</b><br>${S.win_reason=='time'?'We ran out of days.':S.win_reason=='ally lost'?'Queen Aelith has fallen - there is nobody left to make peace with.':S.win_reason=='fallen'?'Our kingdom has fallen.':'Our capital has fallen.'} The story isn't over - try again.`,{go:'Try again ↻',alt:'Story',altFn:()=>tutQuit(true,'story')}).then(()=>tutStart(id))}}]}}
+    coachSay(cpEndText(n,true),{go:fin?'Back to the menu':'Next chapter ▸',alt:'Story',altFn:()=>tutQuit(true,'story')}).then(()=>{if(!fin)tutStart(nx[0]);else tutQuit(true,'story')})}
+   else{sfx('defeat');coachSay(cpEndText(n,false,S.win_reason),{go:'Try again ↻',alt:'Story',altFn:()=>tutQuit(true,'story')}).then(()=>tutStart(id))}}]}}
 function storyHTML(){const D=cpDone();let open=true;
  return `<h2>The Iron Crown</h2><p class="lead">A story told in two books of five chapters. Each battle is on its own island with one goal and a day limit, and the story is told in cutscenes between them. Your own civilization, hero and colours carry through the whole tale.</p>
  ${CP_META.map((m,i)=>{if(i==0||i==5)open=true;const can=open;open=open&&!!D[m[0]];const hd=i==0?'<h4 style="margin-top:4px">Book I · The Iron Crown</h4>':i==5?'<h4 style="margin-top:14px">Book II · The Broken Oath <span class="muted" style="text-transform:none;letter-spacing:0">- bigger islands, allies, winter and betrayal</span></h4>':'';return hd+(()=>{return `<button class="chcard ${D[m[0]]?'done':''}" ${can?`onclick="tutStart('${m[0]}')"`:'disabled style="opacity:.45"'}><span class="ci">${D[m[0]]?'✓':can?ROMAN[i%5]:'🔒'}</span><span><b>Chapter ${ROMAN[i%5]} · ${esc(m[1])}</b><small>${esc(m[4])}</small></span><span class="lt">${m[2]=='survive'?'Hold '+cpLen(m)+' days':cpLen(m)+' days'}</span></button>`})()}).join('')}`}
