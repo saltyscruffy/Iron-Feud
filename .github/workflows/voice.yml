@@ -1,10 +1,12 @@
-# Records the intro narration (voice/lines.json) with an open-source British voice and saves it in the repository.
-# Runs when the lines change, or by hand from the Actions tab.
+# Records the intro narration (voice/lines.json) and saves it in the repository.
+# From the Actions tab: "samples" records a few lines in several voices to choose from; "pack" records every line in one voice.
 name: Record the narration
 on:
-  push:
-    paths: ["voice/lines.json", "voice/make_narration.py", ".github/workflows/voice.yml"]
   workflow_dispatch:
+    inputs:
+      mode: { description: "samples or pack", default: "samples" }
+      voices: { description: "Kokoro voices, comma separated (pack uses the first)", default: "bm_george,bm_lewis,bm_fable,bm_daniel,am_onyx,am_michael" }
+      speed: { description: "Speaking speed (1 = normal)", default: "0.9" }
 
 permissions: { contents: write }
 
@@ -15,22 +17,23 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - name: Get Piper and the voice
+      - name: Get Kokoro
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          pip install -q piper-tts
-          base=https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alan/medium
-          curl -fsSL -o voice.onnx "$base/en_GB-alan-medium.onnx"
-          curl -fsSL -o voice.onnx.json "$base/en_GB-alan-medium.onnx.json"
-      - name: Record every line
-        run: python voice/make_narration.py voice.onnx
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng > /dev/null
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "kokoro>=0.9.4" soundfile numpy
+      - name: Record
+        env: { SPEED: "${{ inputs.speed }}" }
+        run: python voice/make_kokoro.py "${{ inputs.mode }}" "${{ inputs.voices }}"
       - uses: actions/upload-artifact@v4
-        with: { name: narration-mp3, path: voice/out/*.mp3 }
+        if: inputs.mode == 'samples'
+        with: { name: voice-samples, path: voice/samples/*.mp3 }
       - name: Save it in the repository
+        if: inputs.mode == 'pack'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
           git add voice/narration.json
           git diff --cached --quiet && echo "no change" && exit 0
-          git commit -m "Record the intro narration"
+          git commit -m "Record the intro narration (${{ inputs.voices }})"
           git push

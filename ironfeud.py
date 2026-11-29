@@ -9374,7 +9374,7 @@ function workSites(){const out=[];for(const c of S.cities)if(c.project)out.push(
  for(const w of S.works||[])out.push([w.x,w.y,w.owner]);for(const s2 of S.sites||[])if(s2.build)out.push([s2.x,s2.y,s2.build.owner]);return out}
 function drawProjects(t){WORKING=new Map();const sites=workSites();
  if(sites.length)for(const u of S.units){if(u.type!='builder')continue;const st=sites.find(q=>q[2]===u.owner&&Math.max(Math.abs(q[0]-u.x),Math.abs(q[1]-u.y))<=1);
-  if(st){WORKING.set(u.id,st);const a=anim[u.id];if(a){a.aim={x:st[0]+.5,z:st[1]+.5,t0:performance.now()/1000};if(!document.hidden&&Math.sin(t*9+u.id)>.97)sfxAt('hammer',a.x,a.z,.25)}}}
+  if(st){WORKING.set(u.id,st);const a=anim[u.id];if(a){a.aim={x:st[0]+.5,z:st[1]+.5,t0:performance.now()/1000};if(!document.hidden&&sel&&sel.kind=='unit'&&sel.id===u.id&&Math.sin(t*9+u.id)>.97)sfxAt('hammer',a.x,a.z,.25)}}}
  for(const w of S.works||[]){const f=(w.total-w.left)/w.total,h=tileTop(w.x,w.y),x=w.x+.5,z=w.y+.5;
   if(w.kind=='fort'){const n=Math.max(2,Math.round(13*f));for(let a=0;a<n;a++){const an=a/14*Math.PI*2;draw(M.cyl,hex('#6b4a2e'),TRS(x+Math.cos(an)*.4,h,z+Math.sin(an)*.4,.035,.3,.035))}progBar(x,h+.85,z,f)}
   else if(w.kind=='clear'){for(const[dx,dz]of[[-.2,.1],[.15,-.15],[.1,.25]])draw(M.cyl,hex('#7a5532'),TRS(x+dx,h,z+dz,.07,.08,.07));progBar(x,h+.8,z,f)}
@@ -9620,6 +9620,14 @@ function seaPath(x0,y0,x1,y1){if(x0==x1&&y0==y1)return[[x0,y0]];const N=S.N,key=
    if(dx&&dy&&!isWaterT(x+dx,y)&&!isWaterT(x,y+dy)&&!end)continue;   // no slipping between two corners of land
    prev.set(key(nx,ny),key(x,y));if(end){const out=[];let k=key(nx,ny);while(k!=-1){out.push([k%N,Math.floor(k/N)]);k=prev.get(k)}return out.reverse()}q.push([nx,ny])}}
  return null}
+// ---- walking: troops follow the land round bays and lakes (never a straight line over the water)
+const landT=(x,y)=>{const t=S.terrain[y]&&S.terrain[y][x];return t!=null&&t!='~'&&t!='^'};
+function landPath(x0,y0,x1,y1){if(x0==x1&&y0==y1)return[[x0,y0]];const N=S.N,key=(x,y)=>y*N+x,prev=new Map([[key(x0,y0),-1]]),q=[[x0,y0]];
+ for(let h=0;h<q.length&&h<700;h++){const[x,y]=q[h];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=x+dx,ny=y+dy;
+   if(nx<0||ny<0||nx>=N||ny>=N||prev.has(key(nx,ny)))continue;const end=nx==x1&&ny==y1;if(!end&&!landT(nx,ny))continue;
+   if(dx&&dy&&!landT(x+dx,y)&&!landT(x,y+dy))continue;   // no cutting a corner of the sea
+   prev.set(key(nx,ny),key(x,y));if(end){const out=[];let k=key(nx,ny);while(k!=-1){out.push([k%N,Math.floor(k/N)]);k=prev.get(k)}return out.reverse()}q.push([nx,ny])}}
+ return null}
 const SEA_UNIT=u=>u.type=='warship'||u.type=='scout_ship'||u.type=='kraken';
 function sailCheck(u,a,t){if(u.type=='dragon')return false;if(a.gx==null){a.gx=u.x;a.gy=u.y;return false}
  if(u.x!==a.gx||u.y!==a.gy){const sea=SEA_UNIT(u)||u.afloat||isWaterT(a.gx,a.gy)||isWaterT(u.x,u.y);
@@ -9627,6 +9635,12 @@ function sailCheck(u,a,t){if(u.type=='dragon')return false;if(a.gx==null){a.gx=u
    const p=seaPath(sx,sz,u.x,u.y)||[[sx,sz],[u.x,u.y]];const pts=[[a.x,a.z]];for(const[px,py]of p.slice(1))pts.push([px+.5,py+.5]);if(pts.length<2)pts.push([u.x+.5,u.y+.5]);
    const n=pts.length-1,tab=[];let L=0,pr=null;for(let i=0;i<=n*24;i++){const q=crPt(pts,i/24);if(pr)L+=Math.hypot(q[0]-pr[0],q[1]-pr[1]);tab.push([q[0],q[1],L]);pr=q}   // even speed along the curve
    a.sp={pts,tab,L,t0:t,dur:Math.max(.7,Math.min(DEMO?1.6:2.4,L*(u.type=='kraken'?.5:.42)))}}
+  else if(!sea&&Math.max(Math.abs(u.x-a.gx),Math.abs(u.y-a.gy))<=8){const sx=Math.max(0,Math.min(S.N-1,Math.floor(a.x))),sz=Math.max(0,Math.min(S.N-1,Math.floor(a.z)));
+   const p=landPath(sx,sz,u.x,u.y);   // walk the real way round, if a straight line would go over water
+   const straightWet=(()=>{const n=Math.ceil(Math.hypot(u.x+.5-a.x,u.y+.5-a.z)*3);for(let i=1;i<n;i++){const f=i/n,x=Math.floor(a.x+(u.x+.5-a.x)*f),z=Math.floor(a.z+(u.y+.5-a.z)*f);if(!landT(x,z))return true}return false})();
+   if(p&&p.length>2&&straightWet){const pts=[[a.x,a.z]];for(const[px,py]of p.slice(1))pts.push([px+.5,py+.5]);
+    const n=pts.length-1,tab=[];let L=0,pr=null;for(let i=0;i<=n*24;i++){const q2=crPt(pts,i/24);if(pr)L+=Math.hypot(q2[0]-pr[0],q2[1]-pr[1]);tab.push([q2[0],q2[1],L]);pr=q2}
+    a.sp={pts,tab,L,t0:t,dur:Math.max(.5,Math.min(DEMO?1.2:1.8,L*.3)),walk:true}}}
   a.gx=u.x;a.gy=u.y}
  return !!a.sp}
 function crPt(P,u){const n=P.length-1;u=Math.max(0,Math.min(n,u));const i=Math.min(n-1,Math.floor(u)),f=u-i;
@@ -9638,6 +9652,7 @@ function sailStep(u,a,t){const S2=a.sp,k=Math.min(1,(t-S2.t0)/S2.dur),e=k<.5?2*k
  const p=at(e*S2.L),q=at(e*S2.L+.12),r=at(e*S2.L-.12);a.x=p[0];a.z=p[1];
  const dx=q[0]-r[0],dz=q[1]-r[1];if(dx*dx+dz*dz>1e-6)a.sd=Math.atan2(dx,dz);a.spd=Math.sin(Math.PI*k);
  if(k>=1){a.sp=null;a.x=u.x+.5;a.z=u.y+.5;a.spd=0}
+ if(S2.walk){a.spd=0;return}   // troops on foot: no wake
  if(a.spd>.15&&!(a.wt>t-.06)){a.wt=t;WAKES.push({x:a.x,z:a.z,t0:t,s:(u.type=='warship'?.34:u.type=='kraken'?.5:.24)*(.6+.4*a.spd),hd:a.sd||0})}}
 let WAKES=[],CARGO_AT={},SINKS=[];
 function drawFire(x,y,z,t,seed,s){gl.enable(gl.BLEND);gl.depthMask(false);   // flames lick up from the deck, smoke rolls away
