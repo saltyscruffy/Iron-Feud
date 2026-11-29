@@ -3,6 +3,13 @@
 The newest section is shown in the game's update notice and on the downloads page. Keep lines short and written for players.
 
 ## Latest
+- Bug fixes from a full test pass:
+  - Exit game during a lesson or story chapter no longer replaces your saved game with the lesson island
+  - Reloading the page mid-lesson now brings back your own game, instead of leaving you on the lesson map
+  - Two Ironlings can no longer start on the same tile on crowded maps
+  - A fallen kingdom's building sites and forts are cleared away
+  - Online: a friend can't take over the host's own kingdom, and an away player's seat is marked "free soon" until it really can be taken
+  - Saves named CON, PRN, COM1 and similar now work on Windows
 - A friendly welcome for new players, with the first lesson one tap away
 - The minimap can be hidden (✕) and brought back (🗺)
 - The whole story is narrated now, including how each chapter ends

@@ -413,8 +413,13 @@ def list_saves():
     return sorted(out, key=lambda x: -x["mtime"])
 
 
+WIN_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"{d}{i}" for d in ("COM", "LPT") for i in range(1, 10)}
+
+
 def safe_save_name(name):
     name = re.sub(r"[^A-Za-z0-9 _\-]", "", str(name or "")).strip()[:40]
+    if name.split(" ")[0].upper() in WIN_RESERVED:   # CON, PRN, COM1... can't be file names on Windows
+        name = "save " + name
     return name or time.strftime("game-%Y%m%d-%H%M")
 
 
@@ -4776,6 +4781,18 @@ class Game:
 
     def _spawn(self, owner, typ, p):
         s = UNIT_TYPES[typ]
+        p = tuple(p)
+        if self.unit_at(p) and getattr(self, "terrain", None):   # never two Ironlings on one tile: use the nearest free one
+            sea = bool(s.get("naval")) or typ == "kraken"
+            fly = typ == "dragon"
+            for r in range(1, 5):
+                ring = sorted(((p[0] + dx, p[1] + dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1) if max(abs(dx), abs(dy)) == r),
+                              key=lambda q: (abs(q[0] - p[0]) + abs(q[1] - p[1]), q))
+                free = [q for q in ring if self.inb(q) and not self.unit_at(q) and not self.city_at(q) and
+                        ((self.terrain[q[1]][q[0]] == WATER) == sea or fly) and (fly or sea or self.passable(q, False))]
+                if free:
+                    p = free[0]
+                    break
         u = dict(id=self.next_unit_id, owner=owner, type=typ, x=p[0], y=p[1], hp=s["hp"],
                  moved=False, acted=False, start=(p[0], p[1]))
         self.units[u["id"]] = u
@@ -5417,6 +5434,10 @@ class Game:
         k = self.kingdoms[i]
         if k["alive"] and not self.cities_of(i):
             k["alive"] = False
+            for p2 in [p2 for p2, w in getattr(self, "works", {}).items() if w["owner"] == k["idx"]]:
+                del self.works[p2]   # half-built roads and forts of a fallen kingdom are abandoned
+            for p2 in [p2 for p2, o2 in getattr(self, "forts", {}).items() if o2 == k["idx"]]:
+                del self.forts[p2]
             k["fell_on_day"] = self.day
             for u in [u for u in self.units.values() if u["owner"] == i]:
                 self._kill(u)
@@ -11628,7 +11649,7 @@ function lobbyShow(s){let el=document.getElementById('lobby');if(!el){el=documen
   <label class="lbn">Your name <input id="lbname" maxlength="20" value="${esc(MP.name||'')}" placeholder="e.g. Alex" onchange="MP.name=this.value;mpSave()"></label>
   <div class="seats">${seats.map(x=>`<div class="seat"><span class="sw" style="background:${x.color}"></span><b>${esc(x.name)}</b>
    <span class="muted">${x.player?esc(x.player)+(x.online?' <span style="color:#4ade80">● online</span>':' ○ away'):'free'}</span>
-   ${x.alive===false?'<span class="muted">fallen</span>':x.player&&x.online?'<span class="muted">taken</span>':`<button class="go" onclick="lobbyClaim(${x.idx})">${x.player?'Take over':'Play'}</button>`}</div>`).join('')
+   ${x.alive===false?'<span class="muted">fallen</span>':x.player&&(x.online||x.host||x.free===false)?`<span class="muted">${x.host?'host':x.online?'taken':'away - free soon'}</span>`:`<button class="go" onclick="lobbyClaim(${x.idx})">${x.player?'Take over':'Play'}</button>`}</div>`).join('')
    ||`<div class="muted">The host hasn't made a seat for you yet. They start a new game with your kingdom set to <b>Human</b> - this page updates by itself.</div>`}</div>
   <div class="muted" style="margin-top:12px">${s.over?'This game has ended. Wait for the host to start a new one.':'Waiting here is fine - the list updates by itself.'}</div></div>`}
 function lobbyHide(){const el=document.getElementById('lobby');if(el)el.remove()}
@@ -11664,7 +11685,7 @@ async function seatLeave(i){await fetch('/claim',{method:'POST',body:JSON.string
 function seatsHTML(){const seats=(S&&S.seats)||[];if(!seats.length)return `<div class="muted">This game has no kingdoms played by people. Start a new game and set two or more kingdoms to <b>Human</b> - then each friend takes one here.</div>`;
  return `<div class="seats">${seats.map(s=>`<div class="seat ${s.you?'you':''}"><span class="sw" style="background:${s.color}"></span><b>${esc(s.name)}</b>
   <span class="muted">${s.player?esc(s.player)+(s.online?' <span style="color:#4ade80">● online</span>':' <span class="muted">○ away</span>'):'free seat'}</span>
-  ${s.you?`<button onclick="seatLeave(${s.idx})">Leave</button>`:!s.player||!s.online?`<button class="go" onclick="seatClaim(${s.idx})">${s.player?'Take over':'Play this kingdom'}</button>`:''}</div>`).join('')}</div>`}
+  ${s.you?`<button onclick="seatLeave(${s.idx})">Leave</button>`:!s.player||(!s.online&&s.free!==false&&!(GUEST()&&s.host))?`<button class="go" onclick="seatClaim(${s.idx})">${s.player?'Take over':'Play this kingdom'}</button>`:''}</div>`).join('')}</div>`}
 // ---- how online play works, step by step (open the first time, folded after)
 function olGuide(open){const step=(n,t,d)=>`<li><b>${t}</b><span>${d}</span></li>`;
  const host=[step(1,'Start a game with a seat for each friend','In <b>New game → Skirmish</b>, set your friends\' kingdoms to <b>Human</b>.'),
@@ -12062,7 +12083,7 @@ function quitLabel(){const b=document.getElementById('mb_quit');if(!b)return;con
  b.style.display=web?'none':'';document.getElementById('mb_quitl').textContent=app?'Exit game':'Quit game'}
 async function menuQuit(){if(window.Capacitor){const A=window.Capacitor.Plugins&&window.Capacitor.Plugins.App;try{await ctl('quit')}catch(e){}
   if(A&&A.exitApp){A.exitApp();return}toast('Your game is saved. Swipe the app away to close it.',true);return}
- if(window.IF_WEB){try{await ctl('quit')}catch(e){}toast('Your game is saved in this browser. Close the tab whenever you like.',true);return}if(window.IF_WEB){try{await ctl('quit')}catch(e){}toast('Your game is saved in this browser. Close the tab whenever you like.',true);return}
+ if(window.IF_WEB){try{await ctl('quit')}catch(e){}toast('Your game is saved in this browser. Close the tab whenever you like.',true);return}
  if(!confirm('Quit Iron Feud? Your game is saved first.'))return;try{await ctl('quit')}catch(e){}
  document.body.innerHTML='<div style="margin:auto;text-align:center;font:18px Georgia,serif;color:#e6d8b8">Iron Feud has closed and your game is saved.<br><span style="font:14px system-ui;color:#8b97a6">You can close this tab.</span></div>'}
 
@@ -12071,7 +12092,11 @@ window.addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tag
  else if((e.key=='c'||e.key=='C')&&!menuOpen)nextCity(e.shiftKey?-1:1)
  else if(e.key=='Escape'&&menuOpen){if(document.getElementById('drawer').classList.contains('open'))drawerClose();else if(REAL)menuContinue()}});
 let menuBooted=false;
-function menuBoot(){if(menuBooted||!S)return;menuBooted=true;REAL=REAL||S;const nb=document.getElementById('namesbox');if(nb)nb.checked=OPT.names;loadCfgCache();if(/nomenu/.test(location.search)||GUEST())return;if(!LS.get('introSeen',{}).v&&!/nointro|nodemo/.test(location.search))introSplash();else menuOpenFn(true)}
+async function tutOrphan(){   // the page was reloaded in the middle of a lesson or story chapter: put the player's own game back
+ if(!S||!S.tutorial||TUT||GUEST()||RELAY)return;STATEGEN++;
+ try{if(S.tut_parked)await fetch('/load',{method:'POST',body:JSON.stringify({name:'last game'})});else await ctl('reset')}catch(e){}
+ sel=null;mapKey=null;passedFor=null;evSeen=null;evRead=null;REAL=null;await poll();if(!REAL){try{REAL=await(await fetch('/state')).json()}catch(e){}}if(menuOpen&&menuPanel)menuShow(menuPanel)}
+function menuBoot(){if(menuBooted||!S)return;menuBooted=true;REAL=REAL||S;tutOrphan();const nb=document.getElementById('namesbox');if(nb)nb.checked=OPT.names;loadCfgCache();if(/nomenu/.test(location.search)||GUEST())return;if(!LS.get('introSeen',{}).v&&!/nointro|nodemo/.test(location.search))introSplash();else menuOpenFn(true)}
 
 poll();
 </script></body></html>
@@ -12218,6 +12243,7 @@ class Runner:
             v = self.seats.get(i)
             out.append(dict(idx=i, name=k["name"], civ=k["civ"], color=k["color"], alive=k["alive"],
                             player=v["player"] if v else None, online=bool(v and now - v["seen"] < 15),
+                            free=bool(not v or now - v["seen"] >= SEAT_HOLD), host=bool(v and v.get("local")),
                             you=bool(v and token and v["token"] == token)))
         return out
 
@@ -12352,6 +12378,7 @@ class Runner:
 
 
 REMOTE_GET = {"/", "/state", "/demo", "/manifest.json", "/icon.png"}   # everything else (like /crashes) is the host's
+SEAT_HOLD = 120   # seconds a player can be away before a friend may take over their kingdom
 REMOTE_POST = {"/act", "/endturn", "/talk", "/claim", "/chat", "/feedback"}
 
 
@@ -12441,6 +12468,8 @@ def make_handler(runner):
                     else:
                         st = g.spectator_state()
                 st["tutorial"] = g.tut_info()
+                if st["tutorial"]:
+                    st["tut_parked"] = bool(getattr(g, "lesson_parked", False))
                 if g.over:
                     st["summary"] = g.summary()
                 st["paused"] = runner.paused
@@ -12502,6 +12531,8 @@ def make_handler(runner):
             try:
                 d = json.loads(self.rfile.read(n) or b"{}")
             except Exception:
+                d = {}
+            if not isinstance(d, dict):   # a list, number or null body is treated as empty
                 d = {}
             if self.path == "/online":   # open or close a room on the online relay
                 if d.get("start"):
@@ -12597,13 +12628,16 @@ def make_handler(runner):
                     if i not in runner.game.humans():
                         return self._json(200, {"ok": False, "error": "that kingdom isn't played by a person"})
                     cur = runner.seats.get(i)
-                    if cur and cur["token"] != str(d.get("token") or "") and time.time() - cur["seen"] < 120:
-                        return self._json(200, {"ok": False, "error": f"{cur['player']} already plays that kingdom"})
+                    mine = bool(cur and cur["token"] == str(d.get("token") or ""))
+                    if cur and not mine and remote and cur.get("local"):
+                        return self._json(200, {"ok": False, "error": "That's the host's own kingdom."})
+                    if cur and not mine and time.time() - cur["seen"] < SEAT_HOLD:
+                        return self._json(200, {"ok": False, "error": f"{cur['player']} already plays that kingdom - you can take over if they stay away for 2 minutes"})
                     tok = str(d.get("token") or "") or secrets.token_hex(12)
                     for j in [j for j, v in runner.seats.items() if v["token"] == tok]:
                         del runner.seats[j]
                     name = re.sub(r"[^\w .'-]", "", str(d.get("player") or "Player"))[:20] or "Player"
-                    runner.seats[i] = dict(player=name, token=tok, seen=time.time())
+                    runner.seats[i] = dict(player=name, token=tok, seen=time.time(), local=not remote)
                     runner.say(None, f"{name} joined as {runner.game.kingdoms[i]['name']}.")
                     return self._json(200, {"ok": True, "token": tok, "seat": i})
             if self.path == "/chat":
@@ -12748,7 +12782,11 @@ def make_handler(runner):
                 try:
                     with runner.lock:
                         snap = runner.snapshot   # the end of the last full day, like every other save
-                    write_save(snap, "autosave")
+                        g0 = runner.game
+                    if getattr(g0, "lesson", None):   # quitting from a lesson or story chapter: keep the player's own game as the autosave
+                        snap = read_save("last game") if getattr(g0, "lesson_parked", False) else None
+                    if snap:
+                        write_save(snap, "autosave")
                 except Exception:
                     pass
                 if not WEB:   # (in the web version there's nothing to close: the tab is the game)
