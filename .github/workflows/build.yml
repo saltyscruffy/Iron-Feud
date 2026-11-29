@@ -112,6 +112,11 @@ jobs:
                   if os.path.isdir(os.path.dirname(out)):
                       src.resize((px, px), Image.LANCZOS).save(out)
           PY
+      - name: Target Android 16 (Google Play needs API level 36 for new apps)
+        run: |
+          f=app/android/variables.gradle
+          sed -E -i 's/(compileSdkVersion|targetSdkVersion) = [0-9]+/\1 = 36/' "$f"
+          grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" "$f"
       - name: Number this version
         run: |
           # each build gets a higher version number, so Android installs it over the last one
@@ -135,6 +140,12 @@ jobs:
             "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
             "$BT/apksigner" sign --ks ../../android/ironfeud-release.p12 --ks-key-alias ironfeud --ks-pass env:IF_KEY_PASSWORD --key-pass env:IF_KEY_PASSWORD --out ../../out/IronFeud-Android.apk aligned.apk
             "$BT/apksigner" verify --print-certs ../../out/IronFeud-Android.apk | head -3
+            # the same app as a bundle for Google Play, signed with the same key (Play uses it as the upload key)
+            ./gradlew bundleRelease --no-daemon
+            cp app/build/outputs/bundle/release/app-release.aab ../../out/IronFeud-GooglePlay.aab
+            jarsigner -keystore ../../android/ironfeud-release.p12 -storetype PKCS12 -storepass:env IF_KEY_PASSWORD -keypass:env IF_KEY_PASSWORD \
+              ../../out/IronFeud-GooglePlay.aab ironfeud
+            jarsigner -verify ../../out/IronFeud-GooglePlay.aab | tail -1
           else
             echo "::warning::ANDROID_KEY_PASSWORD isn't set, so this is a test build: players may need to uninstall before updating."
             ./gradlew assembleDebug --no-daemon
@@ -142,6 +153,9 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with: { name: IronFeud-Android, path: out/IronFeud-Android.apk }
+      - uses: actions/upload-artifact@v4   # for uploading to Google Play by hand; never part of the public release
+        if: hashFiles('out/IronFeud-GooglePlay.aab') != ''
+        with: { name: IronFeud-GooglePlay, path: out/IronFeud-GooglePlay.aab }
 
   # The latest Windows, Mac and Android downloads as a public release, so friends need no GitHub account
   release:

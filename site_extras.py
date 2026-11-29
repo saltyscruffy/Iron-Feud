@@ -71,8 +71,37 @@ footer{{text-align:center;color:#8a8473;font-size:13px;margin-top:26px}}footer a
 {''.join(cards)}
 {('<div class="c n"><div class="t"><b>What&#39;s new</b></div><ul>' + ''.join(f'<li>{html.escape(x)}</li>' for x in notes) + '</ul></div>') if notes else ''}
 <footer>Found a bug or have an idea? Use <b>💬 Send feedback</b> in the game's menu.<br>
-<a href="https://github.com/{html.escape(repo)}">Source on GitHub</a></footer></main></html>"""
+<a href="https://github.com/{html.escape(repo)}">Source on GitHub</a> · <a href="privacy.html">Privacy</a></footer></main></html>"""
 open(os.path.join(site, "downloads.html"), "w", encoding="utf-8").write(page)
+# the privacy policy (Google Play links to it)
+privacy = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iron Feud - Privacy</title><link rel="icon" href="icon-192.png">
+<style>html{{background:#0d1014}}body{{margin:0;font:16px/1.55 system-ui,sans-serif;color:#e8e2d0;background:#0d1014}}main{{max-width:680px;margin:0 auto;padding:34px 18px 60px}}
+h1{{font:800 30px Georgia,serif;color:#e8c77a}}h2{{font-size:19px;color:#e8c77a;margin-top:26px}}a{{color:#e2b65a}}li{{margin:4px 0}}</style>
+<main><h1>Iron Feud - Privacy policy</h1><p>Last updated: {date}</p>
+<p>Iron Feud is a strategy game made by one person for fun. It has no accounts, no adverts, no analytics and no tracking.
+This page lists everything the game ever sends anywhere, and why.</p>
+<h2>What stays on your device</h2>
+<ul><li>Your games, settings, progress, achievements and lesson and story progress are saved on your own device (in the app or browser storage, or in the game's folder on a computer). They are never uploaded.</li>
+<li>If you play in the friends league, the game makes a random league ID and keeps it on your device. It is not linked to your name, phone or any account.</li></ul>
+<h2>What is sent, only when you choose to</h2>
+<ul><li><b>Feedback and crash reports.</b> When you press <i>Send it</i> or <i>Send crash report</i>, your message, the name you typed (if any), the game version, your type of device and, if you leave it ticked, technical details about the game in progress are sent through the Iron Feud relay and filed as an issue on the game's
+<a href="https://github.com/{html.escape(repo)}/issues">public GitHub page</a>, where anyone can read them. Don't put anything private in feedback.</li>
+<li><b>Online games.</b> When you join or host an online game, your moves and the game's state pass through the Iron Feud relay between the players' devices. The relay does not keep them, and forgets a room a minute after it closes.</li>
+<li><b>Friends league.</b> If you play a ranked online game, the relay keeps the league name you chose, your random league ID, your rating and wins and losses, and a short list of recent results (who won, on which day). The league table - names and ratings only - can be seen by anyone who plays.</li>
+<li><b>AI rivals (computer version only).</b> If you add your own AI provider key, the game sends the state of the game to the provider you chose so it can play a rival kingdom. That provider's own privacy policy applies. Your key is kept only on your computer.</li></ul>
+<h2>What is downloaded</h2>
+<p>The game downloads its narration and checks for new versions from this website, which is hosted by GitHub Pages. Like any website, GitHub may log the address your device connects from. The game itself sends no information about you in these requests.</p>
+<h2>What the game never collects</h2>
+<p>No location, contacts, photos, microphone, camera, advertising ID, payment details or account details. Nothing is sold or shared with anyone for marketing.</p>
+<h2>Children</h2>
+<p>Iron Feud is not made for children under 13. Online games include chat with the other players.</p>
+<h2>Deleting your data</h2>
+<p>Uninstalling the app (or clearing the site's data in your browser) deletes everything stored on your device. To remove feedback you sent, or your entry in the friends league, ask through <i>Send feedback</i> in the game or on the <a href="https://github.com/{html.escape(repo)}/issues">GitHub page</a>, and it will be deleted.</p>
+<h2>Contact</h2>
+<p>Use <i>Send feedback</i> in the game's menu, or open an issue on <a href="https://github.com/{html.escape(repo)}">GitHub</a>.</p>
+<p><a href="downloads.html">← Download Iron Feud</a></p></main></html>"""
+open(os.path.join(site, "privacy.html"), "w", encoding="utf-8").write(privacy)
 # the old Android link keeps working
 open(os.path.join(site, "android.html"), "w").write('<!doctype html><meta http-equiv="refresh" content="0;url=downloads.html">'
                                                      '<a href="downloads.html">Download Iron Feud</a>')
