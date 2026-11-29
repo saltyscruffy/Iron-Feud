@@ -18,6 +18,12 @@ GitHub, so they all land in one place. That needs two settings on the server:
   FEEDBACK_TOKEN  a fine-grained GitHub token for that one repo with Issues: read and write
 The token stays on the server; the game never sees it.
 
+The friends league (ranked online games) keeps everyone's rating in one small file, league.json, in a
+private GitHub repository, so it survives the relay restarting. That needs two more settings:
+  LEAGUE_REPO     owner/repo of a PRIVATE repository just for the league, e.g. saltyscruffy/Iron-Feud-League
+  LEAGUE_TOKEN    a fine-grained GitHub token for that one repo with Contents: read and write
+Without them the league still works, but forgets everything when the relay restarts.
+
 Run:   python relay.py            (listens on $PORT, or 8780)
 Needs: Python 3.8+, nothing else.
 """
@@ -48,6 +54,15 @@ FEEDBACK_API = os.environ.get("FEEDBACK_API", "https://api.github.com").rstrip("
 FEEDBACK_MAX = 60 * 1024
 FEEDBACK_PER_HOUR = 8      # per address, so nobody can flood the issues
 FB_SEEN = {}
+LEAGUE_REPO = os.environ.get("LEAGUE_REPO", "").strip()
+LEAGUE_TOKEN = os.environ.get("LEAGUE_TOKEN", "").strip()
+LEAGUE_MIN_SECONDS = int(os.environ.get("LEAGUE_MIN_SECONDS", "600"))   # a ranked game must last at least this long
+LEAGUE_MIN_DAY = 8
+LEAGUE_START = 1000
+LEAGUE_K = 32
+LEAGUE = {"players": {}, "games": []}
+LEAGUE_SHA = [None]
+LEAGUE_LOCK = threading.Lock()
 KINDS = {"bug": "🐞 Bug", "idea": "💡 Idea", "balance": "⚖ Balance", "looks": "🎨 Looks or sound", "other": "💬 Other", "crash": "💥 Crash"}
 
 
@@ -97,6 +112,122 @@ def file_issue(d):
         raise
 
 
+def gh_league(method, data=None):
+    url = f"{FEEDBACK_API}/repos/{LEAGUE_REPO}/contents/league.json"
+    rq = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None, method=method, headers={
+        "Authorization": f"Bearer {LEAGUE_TOKEN}", "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "IronFeudRelay", "Content-Type": "application/json"})
+    with urllib.request.urlopen(rq, timeout=20) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def league_load():
+    if not (LEAGUE_REPO and LEAGUE_TOKEN):
+        return
+    try:
+        d = gh_league("GET")
+        data = json.loads(base64.b64decode(d.get("content") or b"").decode() or "{}")
+        with LEAGUE_LOCK:
+            LEAGUE["players"] = data.get("players") or {}
+            LEAGUE["games"] = data.get("games") or []
+            LEAGUE_SHA[0] = d.get("sha")
+        print("league loaded:", len(LEAGUE["players"]), "players")
+    except urllib.error.HTTPError as e:
+        print("league: no file yet" if e.code == 404 else f"league load failed: {e}")
+    except Exception as e:
+        print("league load failed:", e)
+
+
+def league_save():
+    """Write league.json back to the repository (in the background, a few tries)."""
+    if not (LEAGUE_REPO and LEAGUE_TOKEN):
+        return
+    for _ in range(3):
+        with LEAGUE_LOCK:
+            body = json.dumps({"players": LEAGUE["players"], "games": LEAGUE["games"]}, indent=1, ensure_ascii=False)
+            sha = LEAGUE_SHA[0]
+        req = {"message": "League result", "content": base64.b64encode(body.encode()).decode()}
+        if sha:
+            req["sha"] = sha
+        try:
+            d = gh_league("PUT", req)
+            with LEAGUE_LOCK:
+                LEAGUE_SHA[0] = (d.get("content") or {}).get("sha")
+            return
+        except urllib.error.HTTPError as e:
+            if e.code in (409, 422):   # someone else wrote it: take the current version's sha and try again
+                try:
+                    LEAGUE_SHA[0] = gh_league("GET").get("sha")
+                except Exception:
+                    pass
+                continue
+            print("league save failed:", e)
+            return
+        except Exception as e:
+            print("league save failed:", e)
+            time.sleep(3)
+
+
+def league_name(pid, name):
+    """Names are unique in the table: a second 'Alex' becomes 'Alex 2'."""
+    name = " ".join(str(name or "").split())[:20] or "Player"
+    taken = {v["name"].lower() for p, v in LEAGUE["players"].items() if p != pid}
+    base, n = name, 2
+    while name.lower() in taken:
+        name = f"{base[:17]} {n}"
+        n += 1
+    return name
+
+
+def league_result(room, winner, seats, day):
+    """Score one finished ranked game. Every pair of players is an Elo match between the winner and each loser."""
+    reg = {s: room.league.get(s) for s in seats}
+    if any(v is None for v in reg.values()):
+        return None, "Not every player joined the league for this game."
+    pids = [v["pid"] for v in reg.values()]
+    if len(set(pids)) < 2:
+        return None, "A ranked game needs at least two different players."
+    if winner not in reg:
+        return None, "No player won this game, so it isn't ranked."
+    if time.time() - room.made < LEAGUE_MIN_SECONDS or int(day or 0) < LEAGUE_MIN_DAY:
+        return None, "That game was too short to count for the league."
+    with LEAGUE_LOCK:
+        P = LEAGUE["players"]
+        for s, v in reg.items():
+            p = P.setdefault(v["pid"], {"name": league_name(v["pid"], v["name"]), "rating": LEAGUE_START, "games": 0, "wins": 0, "losses": 0})
+            p["name"] = league_name(v["pid"], v["name"])
+        w = reg[winner]["pid"]
+        losers = [v["pid"] for s, v in reg.items() if s != winner and v["pid"] != w]
+        old = {pid: P[pid]["rating"] for pid in set(pids)}
+        k = LEAGUE_K / max(1, len(losers)) ** 0.5
+        for lpid in losers:
+            exp = 1 / (1 + 10 ** ((old[lpid] - old[w]) / 400))
+            P[w]["rating"] += k * (1 - exp)
+            P[lpid]["rating"] -= k * (1 - exp)
+        for pid in set(pids):
+            P[pid]["rating"] = round(P[pid]["rating"], 1)
+            P[pid]["games"] += 1
+            P[pid]["last"] = int(time.time())
+        P[w]["wins"] += 1
+        for lpid in set(losers):
+            P[lpid]["losses"] += 1
+        changes = [{"name": P[pid]["name"], "old": round(old[pid]), "new": round(P[pid]["rating"]), "won": pid == w} for pid in set(pids)]
+        LEAGUE["games"] = (LEAGUE["games"] + [{"t": int(time.time()), "day": int(day or 0), "winner": P[w]["name"],
+                                                 "players": [P[pid]["name"] for pid in set(pids)]}])[-100:]
+    threading.Thread(target=league_save, daemon=True).start()
+    return sorted(changes, key=lambda c: -c["new"]), None
+
+
+def league_table():
+    with LEAGUE_LOCK:
+        rows = [{k: v.get(k) for k in ("name", "rating", "games", "wins", "losses", "last")} for v in LEAGUE["players"].values()]
+        games = list(LEAGUE["games"][-10:])
+    rows.sort(key=lambda r: (-r["rating"], r["name"].lower()))
+    for r in rows:
+        r["rating"] = round(r["rating"])
+    return {"players": rows[:200], "recent": games[::-1], "saved": bool(LEAGUE_REPO and LEAGUE_TOKEN)}
+
+
 class Room:
     def __init__(self):
         self.code = "".join(secrets.choice(ROOM_CHARS) for _ in range(6))
@@ -108,6 +239,9 @@ class Room:
         self.seen = time.time()
         self.made = time.time()
         self.served = 0
+        self.ranked = False
+        self.league = {}      # seat -> {pid, name}: who plays each kingdom in a ranked game
+        self.reported = False
 
 
 ROOMS = {}
@@ -169,7 +303,7 @@ class H(BaseHTTPRequestHandler):
 
     def send(self, code, body, ctype="application/json", extra=None):
         self.send_response(code)
-        if self.path.split("?")[0] == "/feedback":   # the website and the Android app send feedback from another address
+        if self.path.split("?")[0] in ("/feedback", "/league"):   # the website, the app and the host's own game call these from another address
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -226,6 +360,26 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, (PAGE % n).encode(), "text/html; charset=utf-8")
         if p == "/health":
             return self.send(200, b"ok", "text/plain")
+        if p == "/league" and method == "GET":
+            return self.js(200, league_table())
+        if p == "/league/join" and method == "POST":   # a friend in a ranked room signs their seat in with their own league id
+            if not allow(self.ip()):
+                return self.js(429, {"ok": False})
+            try:
+                d = json.loads(self.body(4096) or b"{}")
+                code, seat, pid = str(d.get("room") or "").upper(), int(d.get("seat")), str(d.get("pid") or "")
+                assert 16 <= len(pid) <= 64 and 0 <= seat < 32
+            except Exception:
+                return self.js(400, {"ok": False, "error": "bad request"})
+            with LOCK:
+                r = ROOMS.get(code)
+            if not r or not r.ranked:
+                return self.js(404, {"ok": False, "error": "That isn't a ranked game."})
+            cur = r.league.get(seat)
+            if cur and (cur.get("host") or cur["pid"] != pid):   # the first player to sign a kingdom in keeps it for this game
+                return self.js(403, {"ok": False, "error": "Someone else already plays that kingdom in this ranked game."})
+            r.league[seat] = {"pid": pid, "name": str(d.get("name") or "")[:20]}
+            return self.js(200, {"ok": True})
         if p == "/feedback" and method == "GET":
             return self.js(200, {"ok": bool(FEEDBACK_REPO and FEEDBACK_TOKEN)})
         if p == "/feedback" and method == "POST":
@@ -246,15 +400,48 @@ class H(BaseHTTPRequestHandler):
                 return self.js(502, {"ok": False, "error": "Couldn't pass it on right now. Try again, or use Copy."})
             return self.js(200, {"ok": True, "issue": n})
         if p == "/host/open" and method == "POST":
-            self.body(4096)
+            try:
+                od = json.loads(self.body(4096) or b"{}")
+            except ValueError:
+                od = {}
             with LOCK:
                 if len(ROOMS) >= MAX_ROOMS:
                     return self.js(503, {"error": "The relay is full. Try again later."})
                 r = Room()
                 while r.code in ROOMS:
                     r = Room()
+                r.ranked = bool(isinstance(od, dict) and od.get("ranked"))
                 ROOMS[r.code] = r
-            return self.js(200, {"room": r.code, "secret": r.secret, "relay": VERSION})
+            return self.js(200, {"room": r.code, "secret": r.secret, "relay": VERSION, "ranked": r.ranked})
+        if p == "/host/league" and method == "POST":   # the host signs in the kingdoms played on the host's own PC
+            r = self.room_for_host(q)
+            if not r or not r.ranked:
+                return self.js(404, {"ok": False})
+            try:
+                d = json.loads(self.body(4096) or b"{}")
+                seat, pid = int(d.get("seat")), str(d.get("pid") or "")
+                assert 16 <= len(pid) <= 64 and 0 <= seat < 32
+            except Exception:
+                return self.js(400, {"ok": False})
+            r.league[seat] = {"pid": pid, "name": str(d.get("name") or "")[:20], "host": True}
+            return self.js(200, {"ok": True})
+        if p == "/host/result" and method == "POST":   # a ranked game ended: score it, once
+            r = self.room_for_host(q)
+            if not r or not r.ranked:
+                return self.js(404, {"ok": False, "error": "not a ranked room"})
+            try:
+                d = json.loads(self.body(4096) or b"{}")
+                seats = sorted({int(x) for x in d.get("seats") or []})
+                winner = int(d["winner"]) if d.get("winner") is not None else None
+            except Exception:
+                return self.js(400, {"ok": False, "error": "bad result"})
+            if r.reported:
+                return self.js(200, {"ok": False, "error": "This game was already scored."})
+            changes, err = league_result(r, winner, seats, d.get("day"))
+            if err:
+                return self.js(200, {"ok": False, "error": err})
+            r.reported = True
+            return self.js(200, {"ok": True, "changes": changes, "saved": bool(LEAGUE_REPO and LEAGUE_TOKEN)})
         if p == "/host/pull" and method == "GET":
             r = self.room_for_host(q)
             if not r:
@@ -340,6 +527,7 @@ class H(BaseHTTPRequestHandler):
 def main():
     port = int(os.environ.get("PORT") or 8780)
     threading.Thread(target=sweeper, daemon=True).start()
+    league_load()
     srv = ThreadingHTTPServer(("0.0.0.0", port), H)
     srv.daemon_threads = True
     print(f"Iron Feud relay listening on port {port}")

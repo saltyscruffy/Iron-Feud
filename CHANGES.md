@@ -8,6 +8,8 @@ The newest section is shown in the game's update notice and on the downloads pag
 - New Spearman: x1.6 against horsemen, knights and every other mounted troop
 - New Catapult (research Engineering): smashes walls, towers and camps from 3 tiles away
 - Bots train spearmen against cavalry and bring catapults to sieges
+- 🏆 Friends league: tick Ranked when opening an online room, and the game counts for everyone's league rating
+- See the league table in Play with friends, and your rating change at the end of every ranked game
 
 ## 29 November 2026
 - Bug fixes from a full test pass:

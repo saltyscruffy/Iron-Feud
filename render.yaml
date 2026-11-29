@@ -13,3 +13,7 @@ services:
         value: saltyscruffy/Iron-Feud
       - key: FEEDBACK_TOKEN         # a fine-grained GitHub token (Issues: read and write, this repo only). Render asks for it.
         sync: false
+      - key: LEAGUE_REPO            # a PRIVATE repo that keeps the friends league (league.json), e.g. saltyscruffy/Iron-Feud-League
+        sync: false
+      - key: LEAGUE_TOKEN           # a fine-grained GitHub token (Contents: read and write, that league repo only)
+        sync: false

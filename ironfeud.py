@@ -8688,6 +8688,8 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
 .lesson .lt{margin-left:auto;font-size:11px;color:#8b97a6;white-space:nowrap}
 @media (max-width:820px){#coach{left:6px;right:6px;width:auto;max-width:none;top:48px;bottom:auto}.lessons{grid-template-columns:1fr}}
 
+.lgt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.lgt th,.lgt td{padding:4px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}.lgt th{color:#9aa3b2;font-weight:600}.lgt tr.me td{background:rgba(232,197,71,.12)}
+.eleague{margin:8px 14px 0;padding:8px 10px;border-radius:8px;background:rgba(232,197,71,.1);font-size:13px}.eleague span{margin-right:6px;white-space:nowrap}
 </style></head><body>
 <div id="left"><canvas id="c"></canvas><div id="topbar"></div>
 <div id="mapctl"><div class="row2"><button onclick="nextCity(-1)" title="Previous city">◀ 🏠</button><button onclick="nextCity(1)" title="Next city (C)">🏠 ▶</button></div>
@@ -8766,7 +8768,7 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
    <g fill="url(#lg)"><rect x="14" y="40" width="10" height="3.4" rx="1.5" transform="rotate(-45 19 41.7)"/><rect x="40" y="40" width="10" height="3.4" rx="1.5" transform="rotate(45 45 41.7)"/></g>
    <circle cx="32" cy="31" r="5" fill="#b3261e" stroke="url(#lg)" stroke-width="2"/></svg>
    <h1>IRON<br>FEUD</h1></div>
-  <div class="tagline">Eight civilizations. One island. No mercy.</div>
+  <div class="tagline">Ten civilizations. One island. No mercy.</div>
   <div class="mgroup" data-g="home">
   <button class="mbtn primary" id="mb_continue" onclick="menuContinue()"><span class="ic">▶</span><span>Continue<small id="mb_contsub"></small></span></button>
   <button class="mbtn mfold" onclick="menuGroup('play')"><span class="ic">⚔</span><span>Play<small>Story, Skirmish, Campaign, friends and more</small></span><b class="chev">›</b></button>
@@ -8778,7 +8780,7 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
   </div>
   <div class="mgroup" data-g="play">
   <button class="mbtn mbackg" onclick="menuGroup('home')"><span class="ic">‹</span><span>Play</span></button>
-  <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story: The Iron Crown<small>Ten chapters in two books, with cutscenes</small></span></button>
+  <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story: The Iron Crown<small>Fourteen chapters in three books, with cutscenes</small></span></button>
   <button class="mbtn" data-p="skirmish" onclick="menuShow('skirmish')"><span class="ic">⚔</span><span>Skirmish<small>A quick war on a small island</small></span></button>
   <button class="mbtn" data-p="campaign" onclick="menuShow('campaign')"><span class="ic">🗺</span><span>Campaign<small>A long war on a big map, over a few weekends</small></span></button>
   <button class="mbtn" data-p="rebellion" onclick="menuShow('rebellion')"><span class="ic">🔥</span><span>Rebellion<small>Start as a vassal and break free from an empire</small></span></button>
@@ -11200,7 +11202,7 @@ function endHTML(){const Sm=S.summary,H=Sm.history||[],K=S.kingdoms,mine=endMine
  const sub=w&&S.win_reason!='survived'&&S.win_reason!='overrun'?`${esc(w.name)} won ${how} on day ${S.day}.`:`Day ${S.day}.`;
  const tabs=['Cities','Army','Score'];
  return `<div class="eb"><div class="ehead ${mine===false?'lose':mine===true?'win':''}"><div class="ecrest">${mine===false?'🏳':'🏆'}</div><div><h2>${title}</h2><div class="esub">${sub}</div></div>
-   <button class="px" onclick="endClose()" title="Keep looking around">✕</button></div>
+   <button class="px" onclick="endClose()" title="Keep looking around">✕</button></div>${leagueEndHTML()}
   <div class="etabs">${tabs.map((t,i)=>`<button class="${ENDTAB==i?'on':''}" onclick="ENDTAB=${i};document.getElementById('endscreen').innerHTML=endHTML();document.getElementById('endscreen').classList.add('on')">${t}</button>`).join('')}</div>
   <div class="echart">${endChart(H,K,ENDTAB,Sm.moments||[])}</div>
   <div class="elegend">${K.map((k,i)=>S.barb===i?'':`<span><i style="background:${k.color}"></i>${esc(k.name)}</span>`).join('')}</div>
@@ -11805,11 +11807,12 @@ const dayNow=()=>S.day;
 const myType=t=>S&&S.me&&S.units.find(u=>u.owner==S.me.idx&&u.type==t);
 // ================================================================ playing together: seats, chat, emotes
 // ---- the lobby: a friend who hasn't picked a kingdom yet sees only who is in the game
-function lobbyShow(s){let el=document.getElementById('lobby');if(!el){el=document.createElement('div');el.id='lobby';document.body.appendChild(el)}
+let LOBBYS=null;
+function lobbyShow(s){LOBBYS=s;let el=document.getElementById('lobby');if(!el){el=document.createElement('div');el.id='lobby';document.body.appendChild(el)}
  const cur=(document.getElementById('lbname')||{}).value;if(cur!=null)MP.name=cur;
  const sig=JSON.stringify([s.seats,s.over,s.day]);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
  const seats=s.seats||[];
- el.innerHTML=`<div class="lbx"><div class="lbt">⚔ IRON FEUD</div><p class="lead">You've been invited to a game${s.day?` (day ${s.day})`:''}. Pick the kingdom you'll play - you'll only ever see your own kingdom's view.</p>
+ el.innerHTML=`<div class="lbx"><div class="lbt">⚔ IRON FEUD</div><p class="lead">You've been invited to a ${s.ranked?'<b>🏆 ranked</b> ':''}game${s.day?` (day ${s.day})`:''}.${s.ranked?' It counts for the friends league, under your name below.':''} Pick the kingdom you'll play - you'll only ever see your own kingdom's view.</p>
   <label class="lbn">Your name <input id="lbname" maxlength="20" value="${esc(MP.name||'')}" placeholder="e.g. Alex" onchange="MP.name=this.value;mpSave()"></label>
   <div class="seats">${seats.map(x=>`<div class="seat"><span class="sw" style="background:${x.color}"></span><b>${esc(x.name)}</b>
    <span class="muted">${x.player?esc(x.player)+(x.online?' <span style="color:#4ade80">● online</span>':' ○ away'):'free'}</span>
@@ -11817,9 +11820,26 @@ function lobbyShow(s){let el=document.getElementById('lobby');if(!el){el=documen
    ||`<div class="muted">The host hasn't made a seat for you yet. They start a new game with your kingdom set to <b>Human</b> - this page updates by itself.</div>`}</div>
   <div class="muted" style="margin-top:12px">${s.over?'This game has ended. Wait for the host to start a new one.':'Waiting here is fine - the list updates by itself.'}</div></div>`}
 function lobbyHide(){const el=document.getElementById('lobby');if(el)el.remove()}
+// ---- the friends league: a private id on this device, a league name, and the table kept by the relay
+let LGID='';function leagueId(){let id=LGID;try{id=id||localStorage.getItem('ironfeud.leagueId')||''}catch(e){}if(typeof id!='string'||id.length<16){const a=new Uint8Array(18);crypto.getRandomValues(a);id=[...a].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,30);try{localStorage.setItem('ironfeud.leagueId',id)}catch(e){}}LGID=id;return id}
+function leagueBase(){if(RELAY)return location.origin;const o=(S&&S.online)||{};return (o.relay||(S&&S.feedback_to||'').replace(/\/feedback$/,'')||'').replace(/\/$/,'')}
+async function leagueShow(){const box=document.getElementById('leaguebox');if(!box)return;box.innerHTML='<div class="muted">Loading the league…</div>';
+ try{const b=leagueBase();if(!b)throw 0;const d=await(await fetch(b+'/league')).json();const P=d.players||[];
+  box.innerHTML=P.length?`<table class="lgt"><tr><th>#</th><th>Player</th><th>Rating</th><th>Won</th><th>Lost</th></tr>${P.map((p,i)=>`<tr class="${p.name==MP.name?'me':''}"><td>${i+1}</td><td>${esc(p.name)}</td><td><b>${p.rating}</b></td><td>${p.wins}</td><td>${p.losses}</td></tr>`).join('')}</table>
+   ${(d.recent||[]).length?`<div class="muted" style="margin-top:6px">Last game: <b>${esc(d.recent[0].winner)}</b> beat ${esc(d.recent[0].players.filter(n=>n!=d.recent[0].winner).join(', '))} on day ${d.recent[0].day}.</div>`:''}
+   ${d.saved?'':'<div class="muted" style="margin-top:6px">⚠ This relay keeps the league in memory only, so it resets when the relay restarts.</div>'}`:'<div class="muted">No ranked games yet. Be the first!</div>'}
+ catch(e){box.innerHTML='<div class="muted">Couldn\'t reach the relay to load the league.</div>'}}
+function leagueEndHTML(){const L=S.league;if(!S.ranked)return '';
+ if(!L)return `<div class="eleague muted" id="eleague">🏆 Scoring this game for the friends league…</div>`;
+ if(!L.ok)return `<div class="eleague muted" id="eleague">🏆 Not counted for the league: ${esc(L.error||'')}</div>`;
+ return `<div class="eleague" id="eleague"><b>🏆 Friends league</b> ${(L.changes||[]).map(c=>`<span>${esc(c.name)} <b>${c.new}</b> <small style="color:${c.new>=c.old?'#4ade80':'#f87171'}">${c.new>=c.old?'+':''}${c.new-c.old}</small></span>`).join(' · ')}</div>`}
+setInterval(()=>{const el=document.getElementById('eleague');if(el&&S){const h=leagueEndHTML();if(h&&el.outerHTML!==h)el.outerHTML=h}},2000);
 async function lobbyClaim(i){const nm=((document.getElementById('lbname')||{}).value||MP.name||'Player').trim().slice(0,20)||'Player';MP.name=nm;mpSave();
  try{const r=await fetch('/claim',{method:'POST',body:JSON.stringify({seat:i,player:nm,token:MP.tok})});const d=await r.json();
-  if(!d.ok)return toast(d.error||'Could not take that seat',false);MP.tok=d.token;mpSave();toast('You joined the game. Good luck!',true);await poll()}catch(e){toast('Could not reach the game',false)}}
+  if(!d.ok)return toast(d.error||'Could not take that seat',false);MP.tok=d.token;mpSave();toast('You joined the game. Good luck!',true);
+  if(((LOBBYS&&LOBBYS.ranked)||(S&&S.ranked))&&RELAY){try{const room=(location.pathname.split('/')[2]||'').toUpperCase();const j=await(await fetch(location.origin+'/league/join',{method:'POST',body:JSON.stringify({room,seat:i,pid:leagueId(),name:nm})})).json();
+   toast(j.ok?'🏆 Ranked game: this one counts for the friends league':(j.error||'Could not join the league for this game'),!!j.ok)}catch(e){}}
+  await poll()}catch(e){toast('Could not reach the game',false)}}
 // ---- online rooms (the host): friends anywhere join through a relay, no router settings
 function onlineHTML(){const o=(S&&S.online)||{state:'off'},st=o.state;
  if(GUEST())return olGuide(false)+`<h3 style="margin-top:14px">You're a guest</h3><div class="muted">You joined ${RELAY?'online':'over Wi-Fi'}. The host runs the game: only they can start games, load saves or change settings.</div>`;
@@ -11828,22 +11848,24 @@ function onlineHTML(){const o=(S&&S.online)||{state:'off'},st=o.state;
   <div class="invite"><code>${esc(o.link||'')}</code><button onclick="navigator.clipboard&&navigator.clipboard.writeText(${esc(JSON.stringify(o.link||''))});toast('Online invite copied',true)">Copy</button></div>
   <div class="muted">${st=='reconnecting'?'<span style="color:#fbbf24">⚠ Reconnecting to the relay…</span>':'<span style="color:#4ade80">● Open.</span> Friends anywhere open this link in their browser and pick a kingdom. It includes the access code, so only share it with friends.'}
   Keep this window open and the PC awake while you play.</div>
+  ${o.ranked?'<div style="margin-top:6px">🏆 <b>Ranked room</b> - when this game ends, the winner gains rating in the friends league.</div>':''}
   <button style="margin-top:8px" onclick="onlineSet(false)">Close the room</button>`;
  return olGuide(false)+`<h3 style="margin-top:14px">🌍 Over the internet</h3><div class="muted">Open an online room and friends anywhere can join with a link - no router settings. It goes through your <b>relay</b>, a tiny free server you set up once (the README shows how, about 10 minutes).</div>
   <div class="setting"><label style="display:block">Relay address <input id="relayurl" style="width:100%" placeholder="https://your-relay.onrender.com" value="${esc(o.relay||'')}"></label></div>
+  <label class="chk" style="display:block;margin:6px 0"><input type="checkbox" id="rankedchk"> 🏆 <b>Ranked</b> - counts for the friends league <span class="muted">(every kingdom must be Human; open it before day 2)</span></label>
   <button class="go" ${st=='connecting'?'disabled':''} onclick="onlineSet(true)">${st=='connecting'?'Connecting…':'Open an online room'}</button>
   ${st=='connecting'?'<div class="muted" style="margin-top:6px">Waking the relay - a free one can take up to a minute the first time.</div>':''}
   ${st=='error'?`<div class="muted" style="color:#f87171;margin-top:6px">${esc(o.error||'Something went wrong.')}</div>`:''}
   <div class="muted" style="margin-top:8px">Your own kingdom is kept for you. Prefer no relay? A private network like Tailscale works too (see the README).</div>`}
 async function onlineSet(on){try{
- const relay=((document.getElementById('relayurl')||{}).value||'').trim();
+ const relay=((document.getElementById('relayurl')||{}).value||'').trim(),ranked=!!(document.getElementById('rankedchk')||{}).checked;
  if(on&&S&&S.me&&!mySeat()&&S.seats&&S.seats.some(x=>x.idx==S.me.idx&&!x.player))await seatClaim(S.me.idx);   // keep the host's kingdom for the host
- const r=await fetch('/online',{method:'POST',body:JSON.stringify({start:on,relay})}),d=await r.json();if(!d.ok&&d.error)toast(d.error,false)}catch(e){toast('Could not reach the game',false)}
+ const r=await fetch('/online',{method:'POST',body:JSON.stringify({start:on,relay,ranked})}),d=await r.json();if(!d.ok&&d.error)toast(d.error,false)}catch(e){toast('Could not reach the game',false)}
  for(const w of[0,1200,3000,6000]){setTimeout(async()=>{await poll();if(menuOpen&&menuPanel=='friends')menuShow('friends')},w)}}
 const EMOTES=['👍','😂','😮','😡','⚔','🏳','🤝','🎉','💀','🙏'];
 function mySeat(){return S&&S.seats&&S.seats.find(s=>s.you)}
 async function seatClaim(i){const nm=(document.getElementById('mpname')||{}).value||MP.name||(()=>{try{return prof().hero}catch(e){return''}})()||'Player';MP.name=nm.trim().slice(0,20)||'Player';mpSave();
- const r=await fetch('/claim',{method:'POST',body:JSON.stringify({seat:i,player:MP.name,token:MP.tok})});const d=await r.json();
+ const r=await fetch('/claim',{method:'POST',body:JSON.stringify({seat:i,player:MP.name,token:MP.tok,pid:leagueId(),lname:MP.name})});const d=await r.json();
  if(!d.ok)return toast(d.error||'Could not take that seat',true);MP.tok=d.token;mpSave();toast(`You are playing ${S.kingdoms[i].name}`,true);await poll();if(menuOpen)menuShow('friends');chatUpdate(true)}
 async function seatLeave(i){await fetch('/claim',{method:'POST',body:JSON.stringify({seat:i,release:true,token:MP.tok})});MP.tok='';mpSave();await poll();if(menuOpen)menuShow('friends');chatUpdate(true)}
 function seatsHTML(){const seats=(S&&S.seats)||[];if(!seats.length)return `<div class="muted">This game has no kingdoms played by people. Start a new game and set two or more kingdoms to <b>Human</b> - then each friend takes one here.</div>`;
@@ -11875,6 +11897,8 @@ function friendsHTML(){const inv=S&&S.invite;
   <div class="muted">${RELAY?'Your host shared this link. Anyone with it can join, so keep it to your friends.':'Friends on the same Wi-Fi open this link. It includes the access code, so keep it to your friends.'}</div>`:
   `<div class="muted">For phones and tablets in the same house: tick <b>Let phones and tablets join</b> in Settings (or start with <code>--lan</code>) and a Wi-Fi link appears here.</div>`}
  ${onlineHTML()}
+ <h3 style="margin-top:14px">🏆 Friends league</h3><div class="muted">Ranked online games change everyone's rating: beat a stronger player and you climb further. Your name above is your league name.</div>
+ <div id="leaguebox"></div><button style="margin-top:6px" onclick="leagueShow()">Show the league table</button>
  ${GUEST()?'':`<h3 style="margin-top:14px">Turn timer</h3>`}${GUEST()?'':`<div class="muted">${S&&S.rules&&S.rules.turn_timer?`Each person has <b>${S.rules.turn_timer} seconds</b> a turn.`:'No time limit.'} Change it in <b>Settings → Turn timer</b> before starting a game.</div>`}`}
 let chatSig='';
 function chatUpdate(force){if(!S)return;const C=S.chat||[],box=document.getElementById('chatlog');if(!box)return;
@@ -12295,12 +12319,28 @@ class Runner:
         o["relay"] = o.get("relay") or self.cfg.get("relay_url") or DEFAULT_RELAY or ""
         return o
 
-    def start_online(self, relay):
+    def ranked_block(self):
+        """Why this game can't be a ranked league game, or None."""
+        g = self.game
+        ks = [k for k in g.kingdoms if not g.is_barb(k["idx"])]
+        if getattr(g, "lesson", None):
+            return "Lessons and story chapters can't be ranked."
+        if len(ks) < 2 or any(k["cfg"].get("provider") != "human" for k in ks):
+            return "A ranked game needs every kingdom set to Human (two or more players, no computer kingdoms)."
+        if g.day > 1:
+            return "Open a ranked room before the game starts (on day 1)."
+        return None
+
+    def start_online(self, relay, ranked=False):
         relay = str(relay or "").strip().rstrip("/")
         if not re.match(r"^https?://[\w.-]+(:\d+)?(/[\w./-]*)?$", relay):
             return "That doesn't look like a relay address (it should start with https://)."
         if self.online.get("state") in ("connecting", "on", "reconnecting"):
             return None
+        if ranked:
+            rb = self.ranked_block()
+            if rb:
+                return rb
         if not self.access_code or len(self.access_code) < 10:
             # over the internet the code must be hard to guess, not six digits
             self.access_code = secrets.token_urlsafe(9)
@@ -12308,17 +12348,51 @@ class Runner:
                 self.lan_url = f"{self.lan_base}/?code={self.access_code}"
         stop = threading.Event()
         self._online_stop = stop
-        self.online = {"state": "connecting", "relay": relay}
-        threading.Thread(target=self._tunnel, args=(relay, stop), daemon=True).start()
+        self.online = {"state": "connecting", "relay": relay, "ranked": bool(ranked)}
+        self._league_game = None
+        threading.Thread(target=self._tunnel, args=(relay, stop, bool(ranked)), daemon=True).start()
         return None
 
     def stop_online(self):
         if self._online_stop:
             self._online_stop.set()
         self._online_stop = None
+        self._league = None
         self.online = {"state": "off"}
 
-    def _tunnel(self, relay, stop):
+    def league_sign(self, seat):
+        """Tell the relay which league player plays a kingdom on this PC (ranked rooms only)."""
+        lg = getattr(self, "_league", None)
+        v = self.seats.get(seat)
+        if not lg or not v or not v.get("pid"):
+            return
+        call, relay, qs = lg
+
+        def go():
+            try:
+                call("POST", relay + "/host/league" + qs, json.dumps({"seat": seat, "pid": v["pid"], "name": v.get("lname") or v["player"]}).encode(), timeout=20)
+            except Exception:
+                pass
+        threading.Thread(target=go, daemon=True).start()
+
+    def league_report(self):
+        """A ranked game has ended: send the result to the relay once, and keep the rating changes to show."""
+        lg = getattr(self, "_league", None)
+        g = self.game
+        with self.lock:
+            if not lg or not g.over or getattr(self, "_league_game", None) is g or getattr(g, "lesson", None):
+                return
+            self._league_game = g
+        call, relay, qs = lg
+        seats = sorted(i for i in g.humans())
+        try:
+            d = call("POST", relay + "/host/result" + qs, json.dumps({"winner": g.winner if g.winner in seats else None,
+                                                                      "seats": seats, "day": g.day}).encode(), timeout=30)
+        except Exception as e:
+            d = {"ok": False, "error": f"Couldn't reach the relay to score the game ({str(e)[:80]})."}
+        self.online = dict(self.online, league=d)
+
+    def _tunnel(self, relay, stop, ranked=False):
         """Keep a room open on the relay: pull friends' requests, answer them from this game, push the answers back."""
         import urllib.request
         import urllib.error
@@ -12331,8 +12405,10 @@ class Runner:
             with urllib.request.urlopen(rq, timeout=timeout) as r:
                 return json.loads(r.read() or b"{}")
         try:
-            d = call("POST", relay + "/host/open", b"{}", timeout=90)   # a free relay may need a minute to wake up
+            d = call("POST", relay + "/host/open", json.dumps({"ranked": ranked}).encode(), timeout=90)   # a free relay may need a minute to wake up
             room, secret = d["room"], d["secret"]
+            if ranked and not d.get("ranked"):
+                raise RuntimeError("this relay is older and can't run ranked games - redeploy it")
         except Exception as e:
             if not stop.is_set():
                 self.online = {"state": "error", "relay": relay,
@@ -12340,8 +12416,13 @@ class Runner:
             return
         qs = f"?room={room}&secret={quote(secret)}"
         link = f"{relay}/r/{room}/?code={self.access_code}"
-        self.online = {"state": "on", "relay": relay, "room": room, "link": link}
-        self.say(None, "An online room is open. Share the invite link with your friends.")
+        self.online = {"state": "on", "relay": relay, "room": room, "link": link, "ranked": ranked}
+        self._league = (call, relay, qs) if ranked else None
+        for i in list(self.seats):
+            if self.seats[i].get("local"):
+                self.league_sign(i)
+        self.say(None, "A ranked online room is open: this game counts for the friends league." if ranked else
+                 "An online room is open. Share the invite link with your friends.")
         local = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # straight to this PC, never via a proxy
         pool = ThreadPoolExecutor(6)
 
@@ -12382,7 +12463,9 @@ class Runner:
                 d = call("GET", relay + "/host/pull" + qs, timeout=40)
                 fails = 0
                 if self.online.get("state") != "on" and not stop.is_set():
-                    self.online = {"state": "on", "relay": relay, "room": room, "link": link}
+                    self.online = dict(self.online, state="on", relay=relay, room=room, link=link)
+                if ranked:
+                    self.league_report()
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     if not stop.is_set():
@@ -12400,7 +12483,7 @@ class Runner:
                         self.online = {"state": "error", "relay": relay, "error": "Lost the relay. Check your internet and open a new room."}
                     break
                 if not stop.is_set():
-                    self.online = {"state": "reconnecting", "relay": relay, "room": room, "link": link}
+                    self.online = dict(self.online, state="reconnecting", relay=relay, room=room, link=link)
                 stop.wait(min(10, 1 + fails))
                 continue
             for rq in d.get("reqs") or []:
@@ -12658,6 +12741,10 @@ def make_handler(runner):
                 st["delay"] = runner.delay
                 st["chat"] = runner.chat[-40:]
                 st["seats"] = runner.seat_info(q.get("token", [""])[0])
+                st["ranked"] = bool(runner.online.get("ranked") and runner.online.get("state") in ("on", "reconnecting"))
+                st["league"] = runner.online.get("league") if st["ranked"] else None
+                if st["ranked"] and g.over and getattr(runner, "_league_game", None) is not g:
+                    threading.Thread(target=runner.league_report, daemon=True).start()
                 dl = getattr(g, "turn_deadline", None)
                 st["turn_left"] = max(0, int(dl - time.time())) if dl else None
                 st["invite"] = runner.lan_url
@@ -12719,7 +12806,7 @@ def make_handler(runner):
             if self.path == "/online":   # open or close a room on the online relay
                 if d.get("start"):
                     relay = str(d.get("relay") or runner.cfg.get("relay_url") or DEFAULT_RELAY or "").strip()
-                    err = runner.start_online(relay)
+                    err = runner.start_online(relay, ranked=bool(d.get("ranked")))
                     if not err and relay and relay != runner.cfg.get("relay_url"):
                         try:
                             cfg = dict(runner.cfg, relay_url=relay.rstrip("/"))
@@ -12820,6 +12907,10 @@ def make_handler(runner):
                         del runner.seats[j]
                     name = re.sub(r"[^\w .'-]", "", str(d.get("player") or "Player"))[:20] or "Player"
                     runner.seats[i] = dict(player=name, token=tok, seen=time.time(), local=not remote)
+                    pid = str(d.get("pid") or "")
+                    if not remote and 16 <= len(pid) <= 64:   # the host's own league id (friends sign in with the relay themselves)
+                        runner.seats[i].update(pid=pid, lname=re.sub(r"[^\w .'-]", "", str(d.get("lname") or name))[:20] or name)
+                        runner.league_sign(i)
                     runner.say(None, f"{name} joined as {runner.game.kingdoms[i]['name']}.")
                     return self._json(200, {"ok": True, "token": tok, "seat": i})
             if self.path == "/chat":
