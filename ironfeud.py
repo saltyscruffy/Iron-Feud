@@ -8170,6 +8170,24 @@ button:hover{background:#3d4d62} #log{font-size:12px;line-height:1.35}
 #updbar .updn{flex-basis:100%;font-size:13px;color:#cfc8b4}#updbar .updn summary{cursor:pointer;color:#e2b65a}#updbar .updn ul{margin:6px 0 2px;padding-left:18px}#updbar .updn li{margin:2px 0}
 #updbar{position:fixed;top:54px;left:50%;transform:translateX(-50%);z-index:94;background:rgba(20,26,34,.96);border:1px solid #b8862f;border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:94vw;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #menu.guest .mbtn:not(#mb_continue):not([data-p=friends]):not([data-p=options]):not([data-p=feedback]){display:none}
+#menu.guest .mgroup{display:flex!important}#menu.guest .mquick,#menu.guest .mfold,#menu.guest .mbackg{display:none!important}
+.mgroup{display:none;flex-direction:column;gap:inherit}.mgroup.on{display:flex;animation:mgIn .22s ease-out}
+@keyframes mgIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.mbtn .chev{margin-left:auto;font-size:22px;line-height:1;color:#e2b65a;opacity:.75;padding-left:8px}
+.mbtn.mbackg{background:transparent!important;border-color:transparent!important;box-shadow:none!important;padding-top:4px;padding-bottom:4px}
+.mbtn.mbackg span:last-child{font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;color:#e2b65a}.mbtn.mbackg .ic{font-size:26px;color:#e2b65a}
+.mquick{display:flex;gap:6px;margin-top:6px}.mmini{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:10px;background:rgba(27,34,44,.75);border:1px solid #2c3542;color:#d8cfbc;font-size:14px;cursor:pointer}
+.mmini:hover{border-color:#b8862f;color:#fff}.mmini.on{border-color:#e2b65a}
+.qic{width:14px;height:14px;border:2px solid currentColor;border-radius:50%;border-top-color:transparent;position:relative;display:inline-block}
+.qic::after{content:'';position:absolute;left:50%;top:-5px;width:2px;height:8px;margin-left:-1px;background:currentColor;border-radius:1px}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html.capapp{--sat:max(env(safe-area-inset-top,0px),34px);--sab:max(env(safe-area-inset-bottom,0px),24px)}
+#menu{padding-top:var(--sat);padding-bottom:var(--sab);box-sizing:border-box}
+html.capapp #dock{padding-bottom:calc(6px + var(--sab))!important}html.capapp #toast,html.capapp #updbar{margin-top:var(--sat)}
+html.capapp #coach{margin-top:var(--sat)}
+html.capapp #drawer .dh,html.capapp #lobby,html.capapp #pass{padding-top:calc(var(--sat) + 10px)}html.capapp #drawer .df{padding-bottom:calc(10px + var(--sab))}
+html.capapp .pop{bottom:calc(62px + var(--sab))}
+.mquick>.mmini{width:auto!important;flex:1 1 0;min-width:0}
 #lobby{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 50% 30%,#2a2216,#0d1014 70%);overflow:auto}
 #lobby .lbx{max-width:520px;width:100%;background:rgba(20,24,31,.94);border:1px solid #4a3d26;border-radius:16px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #lobby .lbt{font:800 30px Georgia,serif;letter-spacing:.12em;color:#e8c77a;text-align:center;margin-bottom:6px}
@@ -8331,7 +8349,7 @@ body.demo #cine{display:block}
 .mcenter{overflow:auto;padding:34px 40px 30px;display:flex;flex-direction:column;align-items:flex-start}
 .mback{display:none}
 @media (max-width:820px){.mback{display:block;margin:10px 0 8px;padding:10px 14px;border-radius:9px;background:#1b222c;border:1px solid #2c3542;color:#efe6d2;font-size:15px}#menu.panel .mleft{display:none}#menu:not(.panel) .mcenter{display:none}
- #topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:env(safe-area-inset-top)!important}#topbar::-webkit-scrollbar{display:none}#topbar>*{flex-shrink:0}}
+ #topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:var(--sat)!important}#topbar::-webkit-scrollbar{display:none}#topbar>*{flex-shrink:0}}
 #editor{position:fixed;inset:0;z-index:60;background:#0e1218;display:none;color:#e8e2d0;font:14px system-ui,sans-serif}
 #editor.open{display:flex}
 #edcan{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;touch-action:none;position:relative}
@@ -8599,23 +8617,37 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
    <circle cx="32" cy="31" r="5" fill="#b3261e" stroke="url(#lg)" stroke-width="2"/></svg>
    <h1>IRON<br>FEUD</h1></div>
   <div class="tagline">Eight civilizations. One island. No mercy.</div>
+  <div class="mgroup" data-g="home">
   <button class="mbtn primary" id="mb_continue" onclick="menuContinue()"><span class="ic">▶</span><span>Continue<small id="mb_contsub"></small></span></button>
+  <button class="mbtn mfold" onclick="menuGroup('play')"><span class="ic">⚔</span><span>Play<small>Story, Skirmish, Campaign, friends and more</small></span><b class="chev">›</b></button>
+  <button class="mbtn mfold" onclick="menuGroup('make')"><span class="ic">🛠</span><span>Workshop<small>Your civilization and your own maps</small></span><b class="chev">›</b></button>
+  <button class="mbtn" data-p="howto" onclick="menuShow('howto')"><span class="ic">📜</span><span>How to play<small>Short lessons, one idea at a time</small></span></button>
+  <button class="mbtn" data-p="challenges" onclick="menuShow('challenges')"><span class="ic">🏅</span><span>Challenges &amp; achievements<small>Short battles with a goal, and trophies to collect</small></span></button>
+  <button class="mbtn mfold" onclick="menuGroup('set')"><span class="ic">⚙</span><span>Settings<small>Sound, graphics, controls, AI and feedback</small></span><b class="chev">›</b></button>
+  <div class="mquick"><button class="mmini" data-p="feedback" onclick="menuShow('feedback')" title="Send feedback">💬 <span>Feedback</span></button><button class="mmini" id="mb_quit" onclick="menuQuit()"><span class="qic"></span> <span id="mb_quitl">Quit</span></button></div>
+  </div>
+  <div class="mgroup" data-g="play">
+  <button class="mbtn mbackg" onclick="menuGroup('home')"><span class="ic">‹</span><span>Play</span></button>
+  <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story: The Iron Crown<small>Ten chapters in two books, with cutscenes</small></span></button>
   <button class="mbtn" data-p="skirmish" onclick="menuShow('skirmish')"><span class="ic">⚔</span><span>Skirmish<small>A quick war on a small island</small></span></button>
   <button class="mbtn" data-p="campaign" onclick="menuShow('campaign')"><span class="ic">🗺</span><span>Campaign<small>A long war on a big map, over a few weekends</small></span></button>
   <button class="mbtn" data-p="rebellion" onclick="menuShow('rebellion')"><span class="ic">🔥</span><span>Rebellion<small>Start as a vassal and break free from an empire</small></span></button>
   <button class="mbtn" data-p="zombie" onclick="menuShow('zombie')"><span class="ic">🧟</span><span>Zombie Siege<small>All the living together - survive the endless dead</small></span></button>
-  <div class="msep"></div>
+  <button class="mbtn" data-p="friends" onclick="menuShow('friends')"><span class="ic">🌐</span><span>Play with friends<small>Online, on your Wi-Fi, or passing one device round</small></span></button>
+  <button class="mbtn" data-p="load" onclick="menuShow('load')"><span class="ic">💾</span><span>Load game<small>Saved games and replays</small></span></button>
+  </div>
+  <div class="mgroup" data-g="make">
+  <button class="mbtn mbackg" onclick="menuGroup('home')"><span class="ic">‹</span><span>Workshop</span></button>
+  <button class="mbtn" data-p="custom" onclick="customOpen()"><span class="ic">🎨</span><span>Customise<small>Choose your civilization, its name, hero and colour</small></span></button>
   <button class="mbtn" data-p="maps" onclick="menuShow('maps')"><span class="ic">✏</span><span>Map editor<small>Draw your own island and play it</small></span></button>
-  <button class="mbtn" data-p="load" onclick="menuShow('load')"><span class="ic">💾</span><span>Load game</span></button>
-  <button class="mbtn" data-p="options" onclick="menuShow('options')"><span class="ic">⚙</span><span>Options<small>Sound, graphics, gameplay, controls</small></span></button>
-  <button class="mbtn" data-p="howto" onclick="menuShow('howto')"><span class="ic">📜</span><span>How to play</span></button>
-  <button class="mbtn" data-p="friends" onclick="menuShow('friends')"><span class="ic">🌐</span><span>Play with friends<small>Invite friends on your Wi-Fi or over the internet</small></span></button>
-  <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story: The Iron Crown<small>Five chapters, with cutscenes between the battles</small></span></button>
-  <button class="mbtn" data-p="challenges" onclick="menuShow('challenges')"><span class="ic">🏅</span><span>Challenges &amp; achievements<small>Short battles with a goal, and trophies to collect</small></span></button>
   <button class="mbtn" onclick="introPlay()"><span class="ic">🎬</span><span>Watch the intro<small>How the feud began</small></span></button>
-  <button class="mbtn" data-p="feedback" onclick="menuShow('feedback')"><span class="ic">💬</span><span>Send feedback<small>Found a bug or have an idea? Tell us</small></span></button>
+  </div>
+  <div class="mgroup" data-g="set">
+  <button class="mbtn mbackg" onclick="menuGroup('home')"><span class="ic">‹</span><span>Settings</span></button>
+  <button class="mbtn" data-p="options" onclick="menuShow('options')"><span class="ic">🎚</span><span>Options<small>Sound, graphics, gameplay, controls</small></span></button>
   <button class="mbtn" onclick="openSettings()"><span class="ic">🧠</span><span>AI &amp; advanced rules<small>Pick AI models, keys and every rule</small></span></button>
-  <button class="mbtn" onclick="menuQuit()"><span class="ic">⏻</span><span>Quit to desktop</span></button>
+  <button class="mbtn" data-p="feedback" onclick="menuShow('feedback')"><span class="ic">💬</span><span>Send feedback<small>Found a bug or have an idea? Tell us</small></span></button>
+  </div>
   <div class="mfoot" id="mfoot">Iron Feud</div>
  </div>
  <div class="mcenter"><button class="mback" onclick="menuShow('home')">← Back to the menu</button><div id="mpanel" class="mpanel"></div></div>
@@ -8667,6 +8699,7 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
 <script>
 "use strict";
 // ---------------------------------------------------------------- online: opened through the relay at /r/ROOM/, every call goes to that room
+if(window.Capacitor)document.documentElement.classList.add('capapp');   // the Android app: keep clear of the status and gesture bars
 const RELAY=(location.pathname.match(/^\/r\/([A-Z0-9]{4,8})\//)||[])[1]||'';
 if(RELAY){const P='/r/'+RELAY,f0=window.fetch.bind(window);window.fetch=(u,o)=>f0(typeof u=='string'&&u[0]=='/'&&!u.startsWith(P+'/')?P+u:u,o)}
 const GUEST=()=>!!(REAL||S)&&(REAL||S).host===false;   // a friend's device: plays their own kingdom, the host runs the game
@@ -11010,7 +11043,7 @@ const prof=()=>{const c=CIVS[PROFILE.civ]?PROFILE.civ:'romans';const d=CIVS[c];
 
 // ---------------------------------------------------------------- the menu
 let menuOpen=false,menuPanel='home',menuPaused=false,mode='skirmish';
-function menuOpenFn(first){menuOpen=true;const m=document.getElementById('menu');m.classList.add('open');m.classList.toggle('guest',GUEST());
+function menuOpenFn(first){menuOpen=true;const m=document.getElementById('menu');m.classList.add('open');m.classList.toggle('guest',GUEST());if(!menuGroup.g)menuGroup('home');quitLabel();
  if(GUEST()&&(!menuPanel||menuPanel=='home'))menuPanel='friends';
  if(!first&&REAL&&!REAL.paused&&!REAL.over&&!GUEST()){menuPaused=true;ctl('pause')}
  document.getElementById('mfoot').textContent='Iron Feud · '+(REAL&&REAL.version?'version '+REAL.version:'home edition');
@@ -11018,7 +11051,8 @@ function menuOpenFn(first){menuOpen=true;const m=document.getElementById('menu')
 function menuClose(){menuOpen=false;document.getElementById('menu').classList.remove('open');drawerClose();if(DEMO){demoStop();poll()}}
 function inGame(){return REAL&&!REAL.over&&!(REAL.fresh&&!REAL.day)&&(REAL.day>0||(REAL.humans&&REAL.humans.length))}
 async function menuContinue(){menuClose();if(REAL&&!REAL.over&&!GUEST()&&(menuPaused||REAL.paused)){menuPaused=false;await ctl('resume')}}
-function menuShow(p){menuPanel=p;document.querySelectorAll('.mbtn[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==p));
+function menuShowG(p){const g=MGROUP_OF[p];if(g&&menuGroup.g!==g)menuGroup(g)}
+function menuShow(p){menuPanel=p;menuShowG(p);document.querySelectorAll('.mbtn[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==p));
  const cont=document.getElementById('mb_continue');const g=inGame();const R0=REAL||S;cont.style.display=R0&&!(R0.fresh&&!R0.day)?'flex':'none';
  document.getElementById('mb_contsub').textContent=REAL?(REAL.over?'The last game has ended - look around':`Day ${REAL.day} · ${REAL.kingdoms.length} kingdoms${REAL.diplomacy&&REAL.diplomacy.mode=='rebellion'?' · Rebellion':''}`):'';
  const el=document.getElementById('mpanel');
@@ -11974,7 +12008,16 @@ function drawerSave(){const clean=v=>String(v||'').replace(/[^\w \-'.]/g,'').tri
  drawerClose();sfx('train');menuShow(menuPanel);toast('Saved. Your civilization is used in the next game you start.',true)}
 
 // ---- quitting
-async function menuQuit(){if(window.IF_WEB){try{await ctl('quit')}catch(e){}toast('Your game is saved in this browser. Close the tab whenever you like.',true);return}
+// ---- the main menu in folders: Play, Workshop, Settings
+const MGROUP_OF={skirmish:'play',campaign:'play',rebellion:'play',zombie:'play',friends:'play',load:'play',story:'play',maps:'make',options:'set'};
+function menuGroup(g){const m=document.getElementById('menu');if(!m)return;menuGroup.g=g;for(const el of m.querySelectorAll('.mgroup'))el.classList.toggle('on',el.dataset.g===g);
+ const first=m.querySelector('.mgroup.on .mbtn:not(.mbackg)');if(first&&g!=='home'&&matchMedia('(hover:none)').matches===false)first.focus({preventScroll:true});quitLabel()}
+function customOpen(){if(typeof drawerOpen=='function')drawerOpen()}
+function quitLabel(){const b=document.getElementById('mb_quit');if(!b)return;const app=!!window.Capacitor,web=window.IF_WEB&&!app;
+ b.style.display=web?'none':'';document.getElementById('mb_quitl').textContent=app?'Exit game':'Quit game'}
+async function menuQuit(){if(window.Capacitor){const A=window.Capacitor.Plugins&&window.Capacitor.Plugins.App;try{await ctl('quit')}catch(e){}
+  if(A&&A.exitApp){A.exitApp();return}toast('Your game is saved. Swipe the app away to close it.',true);return}
+ if(window.IF_WEB){try{await ctl('quit')}catch(e){}toast('Your game is saved in this browser. Close the tab whenever you like.',true);return}if(window.IF_WEB){try{await ctl('quit')}catch(e){}toast('Your game is saved in this browser. Close the tab whenever you like.',true);return}
  if(!confirm('Quit Iron Feud? Your game is saved first.'))return;try{await ctl('quit')}catch(e){}
  document.body.innerHTML='<div style="margin:auto;text-align:center;font:18px Georgia,serif;color:#e6d8b8">Iron Feud has closed and your game is saved.<br><span style="font:14px system-ui;color:#8b97a6">You can close this tab.</span></div>'}
 

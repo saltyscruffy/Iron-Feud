@@ -3,6 +3,10 @@
 The newest section is shown in the game's update notice and on the downloads page. Keep lines short and written for players.
 
 ## Latest
+- Tidier main menu: Play, Workshop, How to play, Challenges and Settings, with the game modes inside Play
+- New Customise screen (Workshop): choose your civilization, its name, hero, capital and colour
+- The intro has a proper recorded narrator now, on every device
+- Android app: the menu no longer slides under the phone's status bar, and Exit game really closes the app
 - 🔨 Builders reworked: a Builder now has to stand on or next to the tile it builds on, so walk it out to the site
 - Send more Builders to a job to finish it sooner (up to 3 on one job); walls, towers and harbours now take a few days of work
 - New Builder jobs: roads (move faster), bridges over rivers, clearing forest for farms, field forts (x1.4 defence) and quick repairs to walls and towers
