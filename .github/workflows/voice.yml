@@ -28,6 +28,16 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: inputs.mode == 'samples'
         with: { name: voice-samples, path: voice/samples/*.mp3 }
+      - name: Keep the samples on a side branch (easy to fetch and listen to)
+        if: inputs.mode == 'samples'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/s && cp voice/samples/*.mp3 /tmp/s/
+          git checkout --orphan voice-samples
+          git rm -rq --cached . && git clean -fdq -e voice
+          rm -rf voice && mkdir samples && cp /tmp/s/*.mp3 samples/
+          git add samples && git commit -qm "Voice samples" && git push -f origin voice-samples
       - name: Save it in the repository
         if: inputs.mode == 'pack'
         run: |
