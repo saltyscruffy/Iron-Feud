@@ -12000,7 +12000,7 @@ function cpEndText(n,won,reason){const nx=CP_META[n+1];
 function cpSteps(id){const n=CP_META.findIndex(m=>m[0]==id),M=CP_META[n];return{steps:[
   async T=>{const N=S.N||12,h=TC('home'),f=TC('far')||{x:N-2,y:N/2};
    await cutscene({kicker:cpKick(n),title:M[1],lines:M[5],cams:[{tx:N/2,tz:N/2,dist:22,pitch:.95,yaw:.2},{tx:(h.x+f.x)/2+.5,tz:(h.y+f.y)/2+.5,dist:11,pitch:.5,yaw:.75}]});
-   camAt(h.x+.5,h.y+.5,10,.9);await coachSay(`<b style="font-size:16px">👑 ${M[1]}</b><br><b>Goal:</b> ${M[4]}.${M[2]=='survive'?'':' <span class="muted">Lose your capital and the chapter is lost.</span>'}${M[2]=='treaty'?'<br><span class="muted">Open <b>🕊 Treaties</b> and press <b>💬</b> next to '+esc((S.kingdoms[2]||{}).name||'them')+' to talk to them. They don\'t trust you yet - a gift helps.</span>':''}`,{go:'To battle ▸'})},
+   if(!T.alive||TUT!==T)return;camAt(h.x+.5,h.y+.5,10,.9);await coachSay(`<b style="font-size:16px">👑 ${M[1]}</b><br><b>Goal:</b> ${M[4]}.${M[2]=='survive'?'':' <span class="muted">Lose your capital and the chapter is lost.</span>'}${M[2]=='treaty'?'<br><span class="muted">Open <b>🕊 Treaties</b> and press <b>💬</b> next to '+esc((S.kingdoms[2]||{}).name||'them')+' to talk to them. They don\'t trust you yet - a gift helps.</span>':''}`,{go:'To battle ▸'})},
   async T=>{const left=()=>Math.max(0,M[3]-S.day);coachSay(`<b>Goal:</b> ${M[4]}.`);
    await task(()=>S.over,()=>S.over?'':`📅 Day ${S.day} of ${M[3]} - <b>${left()}</b> day${left()==1?'':'s'} left.`,'')},
   async T=>{const won=S.winner===S.me.idx;T.alive=false;TUT.rings=[];document.getElementById('coachD').innerHTML='';
