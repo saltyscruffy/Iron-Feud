@@ -3,6 +3,10 @@
 The newest section is shown in the game's update notice and on the downloads page. Keep lines short and written for players.
 
 ## Latest
+- A friendly welcome for new players, with the first lesson one tap away
+- The minimap can be hidden (✕) and brought back (🗺)
+- The whole story is narrated now, including how each chapter ends
+- The lessons and story are read aloud by a narrator, at a calm reading pace
 - Tidier main menu: Play, Workshop, How to play, Challenges and Settings, with the game modes inside Play
 - New Customise screen (Workshop): choose your civilization, its name, hero, capital and colour
 - The intro has a proper recorded narrator now, on every device
