@@ -11263,6 +11263,12 @@ async function fbSend(how){const txt=fbText(),msg=document.getElementById('fbmsg
 let INTRO=null;
 // ---- the narrator: the device's own voice reads the intro (free, works offline). Deep, slow, British if it can find one.
 const VOX={v:null,ready:false};
+const VO_PACK=/*VO*/null;   // recorded narration (GitHub's build fills this in): line -> MP3, plays on every device
+const VO_BUF={};
+async function voLoad(){if(!VO_PACK||!AU.ctx||voLoad.p)return voLoad.p;voLoad.p=(async()=>{for(const k in VO_PACK){try{const b=Uint8Array.from(atob(VO_PACK[k]),c=>c.charCodeAt(0)).buffer;VO_BUF[k]=await AU.ctx.decodeAudioData(b)}catch(e){}}})();return voLoad.p}
+function voPlay(k){return new Promise(res=>{const buf=VO_BUF[k];if(!buf||!AU.ctx)return res(false);const c=AU.ctx,src=c.createBufferSource(),g=c.createGain();
+ src.buffer=buf;g.gain.value=Math.min(1.4,1.1*(OPT.master/100||0)/(.8));src.connect(g);g.connect(c.destination);VOX.src=src;voxDuck(true);
+ src.onended=()=>{if(VOX.src===src)VOX.src=null;voxDuck(false);res(true)};src.start()})}
 function voxPick(){const S2=window.speechSynthesis;if(!S2)return null;const vs=S2.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return null;
  const score=v=>{const n=v.name;let k=0;if(/en-GB/i.test(v.lang))k+=4;if(/premium|enhanced|natural|neural|online/i.test(n))k+=6;
   if(/Daniel|Arthur|Oliver|George|Ryan|Thomas|Alfie|Guy|Brian|Google UK English Male|Male/i.test(n))k+=5;
@@ -11272,13 +11278,13 @@ function voxPick(){const S2=window.speechSynthesis;if(!S2)return null;const vs=S
  return vs.sort((a,b)=>score(b)-score(a))[0]}
 function voxInit(){if(VOX.ready||!window.speechSynthesis)return;VOX.ready=true;const S2=speechSynthesis;VOX.v=voxPick();
  S2.onvoiceschanged=()=>{VOX.v=voxPick()};try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;S2.speak(u)}catch(e){}}   // a silent word, so phones allow speech later
-const voxOn=()=>!!window.speechSynthesis&&OPT.voice!==false&&!OPT.mute&&OPT.master>0;
-function voxSay(txt,rate){return new Promise(res=>{if(!voxOn())return res(false);
+const voxOn=()=>(!!window.speechSynthesis||!!VO_PACK)&&OPT.voice!==false&&!OPT.mute&&OPT.master>0;
+function voxSay(txt,rate){if(voxOn()&&VO_BUF[txt])return voPlay(txt);return new Promise(res=>{if(!voxOn()||!window.speechSynthesis)return res(false);
  try{const S2=speechSynthesis,u=new SpeechSynthesisUtterance(txt.replace(/…/g,', ').replace(/\.\.\./g,', '));if(!VOX.v)VOX.v=voxPick();if(VOX.v)u.voice=VOX.v;
   u.lang=(VOX.v&&VOX.v.lang)||'en-GB';u.rate=rate||.86;u.pitch=.78;u.volume=Math.min(1,OPT.master/100*1.15);
   let done=false;const fin=()=>{if(!done){done=true;voxDuck(false);res(true)}};u.onend=fin;u.onerror=fin;setTimeout(fin,(txt.length*95+2500)/(rate||.86));
   voxDuck(true);S2.speak(u)}catch(e){res(false)}})}
-function voxStop(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}voxDuck(false)}
+function voxStop(){try{if(VOX.src){VOX.src.onended=null;VOX.src.stop()}}catch(e){}VOX.src=null;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}voxDuck(false)}
 function voxDuck(on){if(!AU.ctx||!AU.music)return;AU.music.gain.setTargetAtTime(OPT.music/100*.55*(on?.35:1),AU.ctx.currentTime,on?.15:.6)}
 const INTRO_LINES=[
  ['In the age before kings, the island knew one law…',0],
@@ -11299,7 +11305,7 @@ function introShots(){const N=S&&S.N||16,c=N/2,caps=(S.cities||[]).filter(x=>x.c
  return[[P(c,c,34,1.15,-.3),P(c,c,24,.85,.5)],[P(c,c,20,.8,.5),P(cap.x,cap.y,11,.55,1.1)],[P(-1,c,9,.22,1.57),P(c*.4,N+1,7,.2,2.4)],
   null,[P(cap.x,cap.y,6,.35,2.6),P(cap.x,cap.y,9,.6,3.6)],[P(fight.x,fight.y,7,.3,4),P(fight.x,fight.y,5,.42,4.8)],
   [P(fight.x,fight.y,5,.3,5),P(c,c,16,.7,5.6)],[P(c,c,16,.7,5.6),P(c,c,30,1.05,6.2)]]}
-async function introPlay(){if(INTRO)return;voxInit();let el=document.getElementById('intro');
+async function introPlay(){if(INTRO)return;voxInit();auInit();voLoad();let el=document.getElementById('intro');
  if(!el){el=document.createElement('div');el.id='intro';el.innerHTML='<div class="vig"></div><div class="bar t"></div><div class="bar b"></div><div class="civs"></div><div class="ln"></div><div class="ttl"><b>IRON <i>FEUD</i></b><small>Eight civilizations · One island · No mercy</small></div><div class="blk"></div><button class="skip" onclick="introEnd()">Skip intro ▸</button>';document.body.appendChild(el)}
  const I=INTRO={done:false,cam:null};let wake=null;I.stop=()=>{I.done=true;if(wake)wake()};const nap=ms=>new Promise(r=>{wake=r;setTimeout(r,ms)});
  menuOpen=false;document.getElementById('menu').classList.remove('open');document.body.classList.add('intro');el.classList.add('on');
@@ -11309,6 +11315,7 @@ async function introPlay(){if(INTRO)return;voxInit();let el=document.getElementB
  const shots=introShots();
  const camRun=(A,B,secs)=>{const t0=performance.now();I.cam={A,B,t0,secs}};
  await nap(400);blk.style.opacity='0';
+ if(VO_PACK)await Promise.race([voLoad(),nap(3000)]);   // the recorded narration is ready to go
  for(let k=0;k<INTRO_LINES.length&&!I.done;k++){const[txt,si]=INTRO_LINES[k];
   if(txt=='CIVS'){const caps=(S.cities||[]).filter(x=>x.capital);const order=CIV_ORDER.slice(0,8);
    for(let j=0;j<order.length&&!I.done;j++){const cv=CIVS[order[j]],cp=caps[j%Math.max(1,caps.length)]||{x:S.N/2,y:S.N/2};

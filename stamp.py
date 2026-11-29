@@ -10,5 +10,11 @@ if n:
     s = s.replace('BUILD = "dev"', f'BUILD = "{n}"', 1)
 if site:
     s = s.replace('SITE_URL = ""', f'SITE_URL = "{site.rstrip("/")}/"', 1)
+if os.path.isfile("voice/narration.json"):   # the recorded intro narration, built into the page
+    import json
+    clips = json.load(open("voice/narration.json", encoding="utf-8")).get("clips") or {}
+    if clips and "/*VO*/null" in s:
+        s = s.replace("/*VO*/null", json.dumps(clips, separators=(",", ":"), ensure_ascii=True).replace("</", "<\\/"), 1)
+        print("narration:", len(clips), "clips")
 open(p, "wb").write(s.encode("utf-8"))
 print("stamped build", n or "dev", "site", site or "(none)")
