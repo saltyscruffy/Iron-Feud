@@ -1,6 +1,7 @@
 # Builds Iron Feud for Windows and Mac on GitHub's computers, so nobody needs Python.
 # Runs whenever you upload changes, or press "Run workflow" on the Actions tab.
 # The finished downloads appear at the bottom of the run's page under "Artifacts".
+# Only the main branch is released to testers (downloads page, update notice, Releases). Other branches, like dev, just build.
 name: Build Iron Feud
 on:
   push:
@@ -176,7 +177,7 @@ jobs:
 
   pages:
     needs: [website, android, release]
-    if: ${{ always() && needs.website.result == 'success' }}   # publish the site even if the Android app didn't build
+    if: ${{ always() && needs.website.result == 'success' && github.ref == 'refs/heads/main' }}   # only main goes to testers; publish the site even if the Android app didn't build
     runs-on: ubuntu-latest
     continue-on-error: true          # fine if Pages isn't switched on - the website download is still there
     permissions: { pages: write, id-token: write }
