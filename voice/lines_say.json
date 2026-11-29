@@ -1062,5 +1062,285 @@
   "text": "Goal: Defeat the Usurper by day 95.",
   "say": "Goal: Defeat the Usurper by day 95.",
   "speed": 0.86
+ },
+ {
+  "id": "aartfe",
+  "kind": "story",
+  "text": "👑 THE END of Book II You have won The Broken Oath. Book III, The Jade Throne, is waiting in the Story menu.",
+  "say": "The end of Book Two You have won The Broken Oath. Book Three, The Jade Throne, is waiting in the Story menu.",
+  "speed": 0.8
+ },
+ {
+  "id": "8yidyv",
+  "kind": "story",
+  "text": "🏆 Chapter I won! Next: The League of Cities.",
+  "say": "Chapter One won! Next: The League of Cities.",
+  "speed": 0.8
+ },
+ {
+  "id": "1ry423e",
+  "kind": "lesson",
+  "text": "Goal: Hold your capital for 22 days.",
+  "say": "Goal: Hold your capital for 22 days.",
+  "speed": 0.86
+ },
+ {
+  "id": "lqz7ti",
+  "kind": "story",
+  "text": "🏆 Chapter II won! Next: The Jade Gate.",
+  "say": "Chapter Two won! Next: The Jade Gate.",
+  "speed": 0.8
+ },
+ {
+  "id": "1cheevs",
+  "kind": "lesson",
+  "text": "Goal: Sign a treaty with Archon Theron within 18 days - and keep his city alive.",
+  "say": "Goal: Sign a treaty with Archon Theron within 18 days... and keep his city alive.",
+  "speed": 0.86
+ },
+ {
+  "id": "xl7abq",
+  "kind": "story",
+  "text": "🏆 Chapter III won! Next: The Jade Throne.",
+  "say": "Chapter Three won! Next: The Jade Throne.",
+  "speed": 0.8
+ },
+ {
+  "id": "1305fg8",
+  "kind": "lesson",
+  "text": "Goal: Take the fortress of the Jade Gate within 30 days.",
+  "say": "Goal: Take the fortress of the Jade Gate within 30 days.",
+  "speed": 0.86
+ },
+ {
+  "id": "z9fg6m",
+  "kind": "story",
+  "text": "👑 THE END You have finished The Jade Throne. Thank you for playing!",
+  "say": "The end You have finished The Jade Throne. Thank you for playing!",
+  "speed": 0.8
+ },
+ {
+  "id": "1c30yp4",
+  "kind": "lesson",
+  "text": "Goal: Take the Jade Empress's capital within 45 days.",
+  "say": "Goal: Take the Jade Empress's capital within 45 days.",
+  "speed": 0.86
+ },
+ {
+  "id": "1x3vgcp",
+  "kind": "story",
+  "text": "Peace lasted seven summers.",
+  "say": "Peace lasted seven summers.",
+  "speed": 0.8
+ },
+ {
+  "id": "1jhibso",
+  "kind": "story",
+  "text": "Then ships with red sails and dragon banners came out of the eastern sea.",
+  "say": "Then ships with red sails and dragon banners came out of the eastern sea.",
+  "speed": 0.8
+ },
+ {
+  "id": "1awve6b",
+  "kind": "story",
+  "text": "General Shen of the Jade Empire landed his riders on our shore - more horses than {K} has ever seen.",
+  "say": "General Shen of the Jade Empire landed his riders on our shore... more horses than we have ever seen.",
+  "speed": 0.8
+ },
+ {
+  "id": "wtjddc",
+  "kind": "story",
+  "text": "Our new spearmen were made for this. Plant them in the riders' path, and hold the capital.",
+  "say": "Our new spearmen were made for this. Plant them in the riders' path, and hold the capital.",
+  "speed": 0.8
+ },
+ {
+  "id": "7kvb4z",
+  "kind": "story",
+  "text": "The riders broke on our spears.",
+  "say": "The riders broke on our spears.",
+  "speed": 0.8
+ },
+ {
+  "id": "1t6etyk",
+  "kind": "story",
+  "text": "Shen sailed home to the Jade Empress - but he left a garrison in the east, and swore to return.",
+  "say": "Shen sailed home to the Jade Empress... but he left a garrison in the east, and swore to return.",
+  "speed": 0.8
+ },
+ {
+  "id": "15nq5h",
+  "kind": "lesson",
+  "text": "👑 The Envoy Goal: Win Queen Aelith's trust and sign a treaty with her within 16 days - and keep her alive. Lose your capital and the chapter is lost. Open 🕊 Treaties and press 💬 next to them to talk to them. They don't trust you yet - a gift helps.",
+  "say": "The Envoy Goal: Win Queen Aelith's trust and sign a treaty with her within 16 days... and keep her alive. Lose your capital and the chapter is lost. Open Treaties and press next to them to talk to them. They don't trust you yet... a gift helps.",
+  "speed": 0.86
+ },
+ {
+  "id": "14epzxr",
+  "kind": "story",
+  "text": "Defeat Our ally has fallen - there is nobody left to make peace with. The story isn't over - try again.",
+  "say": "Defeat. Our ally has fallen... there is nobody left to make peace with. The story isn't over... try again.",
+  "speed": 0.8
+ },
+ {
+  "id": "q373z6",
+  "kind": "story",
+  "text": "Along the southern coast stand the free cities of the League.",
+  "say": "Along the southern coast stand the free cities of the League.",
+  "speed": 0.8
+ },
+ {
+  "id": "5fybh3",
+  "kind": "story",
+  "text": "Their leader, Archon Theron, trusts no crown - not the Empress, and not {K}.",
+  "say": "Their leader, Archon Theron, trusts no crown... not the Empress, and not us.",
+  "speed": 0.8
+ },
+ {
+  "id": "yjyvvf",
+  "kind": "story",
+  "text": "Shen's riders are already at his gates.",
+  "say": "Shen's riders are already at his gates.",
+  "speed": 0.8
+ },
+ {
+  "id": "1jyejhm",
+  "kind": "story",
+  "text": "Win his trust before the League falls. Talk to him - and a gift never hurts.",
+  "say": "Win his trust before the League falls. Talk to him... and a gift never hurts.",
+  "speed": 0.8
+ },
+ {
+  "id": "1q0ab74",
+  "kind": "story",
+  "text": "Theron grips your arm. \"The League stands with you,\" he says.",
+  "say": "Theron grips your arm. \"The League stands with you,\" he says.",
+  "speed": 0.8
+ },
+ {
+  "id": "e2mgt6",
+  "kind": "story",
+  "text": "\"But Shen holds the Jade Gate - a fortress no army has ever taken. You will need engines, not courage.\"",
+  "say": "\"But Shen holds the Jade Gate... a fortress no army has ever taken. You will need engines, not courage.\"",
+  "speed": 0.8
+ },
+ {
+  "id": "msgnye",
+  "kind": "story",
+  "text": "Defeat Archon Theron has fallen - there is nobody left to make peace with. The story isn't over - try again.",
+  "say": "Defeat. Archon Theron has fallen... there is nobody left to make peace with. The story isn't over... try again.",
+  "speed": 0.8
+ },
+ {
+  "id": "1t39t9z",
+  "kind": "story",
+  "text": "The Jade Gate guards the only pass to the east, with walls twice as thick as any we have seen.",
+  "say": "The Jade Gate guards the only pass to the east, with walls twice as thick as any we have seen.",
+  "speed": 0.8
+ },
+ {
+  "id": "mbxn4a",
+  "kind": "story",
+  "text": "Our engineers have built two catapults.",
+  "say": "Our engineers have built two catapults.",
+  "speed": 0.8
+ },
+ {
+  "id": "xf8fjr",
+  "kind": "story",
+  "text": "Keep them behind the spears, batter down the walls, and take the Gate.",
+  "say": "Keep them behind the spears, batter down the walls, and take the Gate.",
+  "speed": 0.8
+ },
+ {
+  "id": "15vyszq",
+  "kind": "story",
+  "text": "The great walls crumble, and the Jade Gate is ours.",
+  "say": "The great walls crumble, and the Jade Gate is ours.",
+  "speed": 0.8
+ },
+ {
+  "id": "5efsa",
+  "kind": "story",
+  "text": "Beyond the pass, the road runs straight to the Jade Throne itself.",
+  "say": "Beyond the pass, the road runs straight to the Jade Throne itself.",
+  "speed": 0.8
+ },
+ {
+  "id": "1ufs45l",
+  "kind": "story",
+  "text": "The Jade Empress waits behind double walls, with the last of her army.",
+  "say": "The Jade Empress waits behind double walls, with the last of her army.",
+  "speed": 0.8
+ },
+ {
+  "id": "1jhap8t",
+  "kind": "story",
+  "text": "Archon Theron and the League march beside {K}.",
+  "say": "Archon Theron and the League march beside us.",
+  "speed": 0.8
+ },
+ {
+  "id": "fio95s",
+  "kind": "story",
+  "text": "Bring the catapults. End the war across the sea.",
+  "say": "Bring the catapults. End the war across the sea.",
+  "speed": 0.8
+ },
+ {
+  "id": "k3j9ih",
+  "kind": "story",
+  "text": "The Jade Throne is empty, and the Empress has signed the peace.",
+  "say": "The Jade Throne is empty, and the Empress has signed the peace.",
+  "speed": 0.8
+ },
+ {
+  "id": "11tgm3h",
+  "kind": "story",
+  "text": "{H} stands on the shore of the eastern sea - and for the first time, both shores are friends.",
+  "say": "Our ruler stands on the shore of the eastern sea... and for the first time, both shores are friends.",
+  "speed": 0.8
+ },
+ {
+  "id": "gyjghg",
+  "kind": "story",
+  "text": "The End of Book III.",
+  "say": "The End of Book Three.",
+  "speed": 0.8
+ },
+ {
+  "id": "5x5yl8",
+  "kind": "lesson",
+  "text": "👑 The Envoy Goal: Win Queen Aelith's trust and sign a treaty with her within 16 days - and keep her alive. Lose your capital and the chapter is lost. Open 🕊 Treaties and press 💬 next to Queen Aelith to talk to them. They don't trust you yet - a gift helps.",
+  "say": "The Envoy Goal: Win Queen Aelith's trust and sign a treaty with her within 16 days... and keep her alive. Lose your capital and the chapter is lost. Open Treaties and press next to Queen Aelith to talk to them. They don't trust you yet... a gift helps.",
+  "speed": 0.86
+ },
+ {
+  "id": "1rcqv7n",
+  "kind": "lesson",
+  "text": "👑 Dragon Sails Goal: Hold your capital for 22 days.",
+  "say": "Dragon Sails Goal: Hold your capital for 22 days.",
+  "speed": 0.86
+ },
+ {
+  "id": "ixcn3v",
+  "kind": "lesson",
+  "text": "👑 The Jade Gate Goal: Take the fortress of the Jade Gate within 30 days. Lose your capital and the chapter is lost.",
+  "say": "The Jade Gate Goal: Take the fortress of the Jade Gate within 30 days. Lose your capital and the chapter is lost.",
+  "speed": 0.86
+ },
+ {
+  "id": "1ch356g",
+  "kind": "lesson",
+  "text": "👑 The Jade Throne Goal: Take the Jade Empress's capital within 45 days. Lose your capital and the chapter is lost.",
+  "say": "The Jade Throne Goal: Take the Jade Empress's capital within 45 days. Lose your capital and the chapter is lost.",
+  "speed": 0.86
+ },
+ {
+  "id": "1k2wlnw",
+  "kind": "lesson",
+  "text": "👑 The League of Cities Goal: Sign a treaty with Archon Theron within 18 days - and keep his city alive. Lose your capital and the chapter is lost. Open 🕊 Treaties and press 💬 next to Archon Theron to talk to them. They don't trust you yet - a gift helps.",
+  "say": "The League of Cities Goal: Sign a treaty with Archon Theron within 18 days... and keep his city alive. Lose your capital and the chapter is lost. Open Treaties and press next to Archon Theron to talk to them. They don't trust you yet... a gift helps.",
+  "speed": 0.86
  }
 ]

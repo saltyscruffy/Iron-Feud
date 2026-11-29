@@ -22,6 +22,10 @@ STORY = {   # story lines that name your people or ruler: read them without the 
     "Queen Aelith of the southern shore stands in his way - alone, and wary of {K}.": "Queen Aelith of the southern shore stands in his way... alone, and wary of us.",
     "Harald the Wanderer has sworn to stand with {K}. Aelith still hates us.": "Harald the Wanderer has sworn to stand with us. Aelith still hates us.",
     "{H} stands where every feud began - and, for the first time, nobody draws a sword.": "Our ruler stands where every feud began... and, for the first time, nobody draws a sword.",
+    "General Shen of the Jade Empire landed his riders on our shore - more horses than {K} has ever seen.": "General Shen of the Jade Empire landed his riders on our shore... more horses than we have ever seen.",
+    "Their leader, Archon Theron, trusts no crown - not the Empress, and not {K}.": "Their leader, Archon Theron, trusts no crown... not the Empress, and not us.",
+    "Archon Theron and the League march beside {K}.": "Archon Theron and the League march beside us.",
+    "{H} stands on the shore of the eastern sea - and for the first time, both shores are friends.": "Our ruler stands on the shore of the eastern sea... and for the first time, both shores are friends.",
 }
 
 def speakable(t):

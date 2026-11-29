@@ -130,12 +130,16 @@ CIVS = {
                       bonus="Castle: the capital starts the game with its walls built"),
     "persians":  dict(people="Persians", leader="Cyrus", full="Cyrus the Great", color="#2f9e44", capital="Pasargadae",
                       bonus="Satrapies: defenders and archers trained in the capital cost 1 star less"),
+    "greeks":    dict(people="Greeks", leader="Leonidas", full="Leonidas of Sparta", color="#1c5fa8", capital="Sparta",
+                      bonus="Academy: research costs 1 star less"),
+    "chinese":   dict(people="Chinese", leader="Wu Zetian", full="Empress Wu Zetian", color="#c92a2a", capital="Chang'an",
+                      bonus="Grand Canal: the kingdom gets +1 wood every day and the capital gives +1 food"),
 }
 CIVS["barbarians"] = dict(people="Barbarians", leader="Barbarians", full="the barbarian warbands", color="#5a4632",
                           capital="-", bonus="Raiders from the wild camps. They serve no kingdom and attack everyone.")
 CIVS["undead"] = dict(people="Undead", leader="The Lich", full="the restless dead", color="#6f8a3c",
                       capital="-", bonus="The dead never stop coming. They grow stronger and more numerous every few days.")
-CIV_ORDER = ["romans", "britons", "mongols", "egyptians", "franks", "norse", "japanese", "persians"]
+CIV_ORDER = ["romans", "britons", "mongols", "egyptians", "franks", "norse", "japanese", "persians", "greeks", "chinese"]
 OLD_DEFAULT_NAMES = {"claude", "openai", "meta", "grok", "gemini", "mistral", "deepseek", "qwen",
                      "kingdom a", "kingdom b", "kingdom c", "kingdom d"}
 
@@ -556,6 +560,10 @@ UNIT_TYPES = {
     "horseman": dict(hp=14, atk=2, df=2, move=3, rng=1, cost=4),        # a warrior on a horse: same fight, rides 3
     "knight":  dict(hp=12, atk=3, df=1, move=2, rng=1, cost=5),
     "defender": dict(hp=15, atk=1, df=3, move=1, rng=1, cost=4),
+    "spearman": dict(hp=12, atk=2, df=2, move=1, rng=1, cost=3, anti_horse=True, name="Spearman",
+                     desc="a long spear that stops horses: x1.6 attack and strike-back against mounted troops"),
+    "catapult": dict(hp=10, atk=3.5, df=0.5, move=1, rng=3, cost=6, siege=True, fire_after_move=False, name="Catapult",
+                     desc="hurls stones 3 tiles: x2 against walls, towers and camps but x0.6 against Ironlings; can't shoot after moving; needs Engineering (+2 wood)"),
     "warship": dict(hp=18, atk=3, df=2.5, move=3, rng=2, cost=6, naval=True, name="Warship",
                     desc="sails 3 and shoots 2 tiles; trained at a city with a harbour (6 stars + 2 wood); never leaves the water"),
     "scout_ship": dict(hp=10, atk=0, df=1, move=5, rng=1, cost=4, naval=True, scout=True, name="Scout ship",
@@ -594,6 +602,10 @@ UNIQUE_UNITS = {
                          desc="+1 attack in a rage when below half health; little armour"),
     "samurai":      dict(civ="japanese", name="Samurai", hp=13, atk=3.5, df=1.5, move=2, rng=2, cost=5, ranged_atk=2,
                          desc="katana up close (attack 3.5) or bow at range 2 (attack 2); less armour"),
+    "hoplite":      dict(civ="greeks", name="Hoplite", hp=16, atk=2.5, df=2.5, move=1, rng=1, cost=6, phalanx=True,
+                         desc="bronze shield and spear: +0.5 defence for each of your Ironlings next to it (up to +1)"),
+    "repeater":     dict(civ="chinese", name="Repeater Crossbowman", hp=9, atk=1.6, df=1, move=2, rng=2, cost=4, volley=True,
+                         desc="a repeating crossbow: shoots 2 tiles and fires a second bolt for half damage"),
     "immortal":     dict(civ="persians", name="Immortal", hp=15, atk=2, df=3, move=1, rng=1, cost=6, heal_bonus=2,
                          desc="wicker shield, spear and bow; recovers 2 extra health every day, anywhere"),
 }
@@ -630,6 +642,12 @@ PERSON_NAMES = {
     "persians": ["Darius", "Kurush", "Arash", "Bahram", "Farhad", "Kaveh", "Mehrdad", "Parviz", "Rostam", "Shahin",
                  "Atossa", "Roxana", "Parisa", "Shirin", "Mitra", "Artunis", "Ardashir", "Babak", "Dariush", "Esfandiar",
                  "Hormoz", "Jamshid", "Khosrow", "Narses", "Sohrab", "Vahid", "Anahita", "Laleh", "Roshan", "Yasmin"],
+    "greeks": ["Brasidas", "Dienekes", "Lysander", "Pausanias", "Agis", "Kleon", "Nikias", "Demaratos", "Archidamos", "Aristodemos",
+               "Gorgo", "Kyniska", "Agido", "Lampito", "Thalia", "Chilonis", "Phoebe", "Iason", "Kallias", "Lykourgos",
+               "Melanthios", "Nestor", "Orestes", "Pelias", "Stratos", "Theron", "Xenia", "Ione", "Daphne", "Eudora"],
+    "chinese": ["Liu Bei", "Zhang Fei", "Zhao Yun", "Ma Chao", "Huang Zhong", "Sun Ce", "Zhou Yu", "Lu Meng", "Gan Ning", "Han Xin",
+                "Mulan", "Shangguan", "Ban Zhao", "Liang Hong", "Xiao", "Wei Hua", "Li Jing", "Xu Da", "Yue Fei", "Qi Ji",
+                "Bai Qi", "Meng Tian", "Wang Jian", "Deng Ai", "Jiang Wei", "Pang Tong", "Fa Zheng", "Lu Su", "Mei Lin", "Yan Hua"],
     "barbarians": ["Grak", "Ulfgar", "Morgh", "Skarn", "Vrok", "Hrolf", "Brak", "Thurg", "Kragg", "Dorn",
                    "Gurza", "Rukka", "Snarl", "Vask", "Zog", "Harn", "Wulf", "Krom", "Ogg", "Rask"],
 }
@@ -638,7 +656,8 @@ DRAGON_NAMES = ["Ignis", "Fafnir", "Smaragd", "Vermithrax", "Ember", "Tiamat"]
 # Each civilization starts with a named Hero. Until the kingdom completes its first secret mission the Hero fights
 # at half strength (attack and defence); after that, full power. A fallen Hero returns to the capital later.
 CIV_HEROES = {"romans": "Scipio", "britons": "Caratacus", "mongols": "Subutai", "egyptians": "Thutmose",
-              "franks": "Roland", "norse": "Ragnar", "japanese": "Yoshitsune", "persians": "Rostam"}
+              "franks": "Roland", "norse": "Ragnar", "japanese": "Yoshitsune", "persians": "Rostam",
+              "greeks": "Achilles", "chinese": "Guan Yu"}
 HERO_WEAK = 0.5
 HERO_RETURN_DAYS = 15
 
@@ -674,6 +693,11 @@ MERCHANT_PLUNDER = 6      # stars for sinking an enemy merchant ship
 MERCHANT_EVERY = 10       # a lost merchant ship is replaced after 10 days   # a warship carries up to 3 troops; a troop boat carries just the one troop in it
 BOAT_DEFENCE = 0.6        # ...but defend badly while afloat
 WARSHIP_WOOD = 2
+CATAPULT_WOOD = 2
+MOUNTED = {"horseman", "knight", "horse_archer", "chariot", "paladin"}
+ANTI_HORSE = 1.6     # a spearman against a mounted troop
+SIEGE_VS_UNITS = 0.6 # a catapult against Ironlings
+SIEGE_VS_WALLS = 2.0 # a catapult against walls, towers and camps
 # Treaties (Standard mode): peace between two kingdoms and their vassals
 TREATY_MIN_DAYS = 10      # a treaty can't be ended sooner without breaking your oath
 OFFER_DAYS = 3            # an offer of peace stands this long
@@ -691,6 +715,8 @@ CIV_VOICE = {   # how each leader talks: an oath, what they call their people, a
     "norse": ("By Odin's eye", "my jarls", "boisterous and fatalistic; talks of the sea, feasts and glory"),
     "japanese": ("On my honour", "my samurai", "cold, precise and ambitious; talks of honour, discipline and uniting the land"),
     "persians": ("By Ahura Mazda", "the realm of the King of Kings", "magnanimous and grand; talks of tolerance, roads and empire"),
+    "greeks": ("By Zeus", "my Spartans", "laconic, proud and dry-witted; talks of courage, discipline and the shield wall"),
+    "chinese": ("By the Mandate of Heaven", "the Middle Kingdom", "shrewd, patient and imperious; talks of harmony, canals and the will of Heaven"),
 }
 TALK_DEALS = ("none", "peace", "gift", "attack", "tribute")
 
@@ -721,6 +747,8 @@ TECH = {
                   gives="train Monks, who heal an Ironling next to them by 25-90% of its health every turn"),
     "sailing": dict(name="Sailing", tiers=["No boats", "Sailing"], cost=[None, (5, {"wood": 4})],
                     gives="Builders can raise harbours: troops board boats there, and harbour cities train warships"),
+    "engineering": dict(name="Engineering", tiers=["No siege", "Engineering"], cost=[None, (6, {"wood": 3, "stone": 2})],
+                        gives="train Catapults, which smash walls, towers and camps from 3 tiles away"),
 }
 STONE_WALL_HP = 24
 RESEARCH_PER_CITY = 3   # extra stars per research step for every city beyond the third
@@ -1181,7 +1209,20 @@ class Game:
             d += 2
         if s.get("undead"):
             d += self.undead_bonus() / 2
+        if s.get("phalanx"):   # the shield wall: friends alongside make a hoplite harder to break
+            d += 0.5 * min(2, sum(1 for o in self.units.values() if o["owner"] == u["owner"] and o["id"] != u["id"]
+                                  and cheb((o["x"], o["y"]), (u["x"], u["y"])) == 1 and not UNIT_TYPES[o["type"]].get("naval")))
         return d * HERO_WEAK if self._weak(u) else d
+
+    def matchup(self, a, b):
+        """How much harder a hits b because of what they are: spears against horses, catapults against people."""
+        sa = UNIT_TYPES[a["type"]]
+        m = 1.0
+        if sa.get("anti_horse") and b["type"] in MOUNTED:
+            m *= ANTI_HORSE
+        if sa.get("siege"):
+            m *= SIEGE_VS_UNITS
+        return m
 
     def counter_of(self, u):
         """How hard a defender strikes back (its defence stat plus its weapons)."""
@@ -1269,6 +1310,8 @@ class Game:
             return None
         stars, need = T["cost"][lvl + 1]
         stars += RESEARCH_PER_CITY * max(0, len(self.cities_of(i)) - 3)
+        if self.civ_capital(i, "greeks"):
+            stars = max(1, stars - 1)   # Academy
         if any(k["alive"] and k["idx"] != i and not self.is_barb(k["idx"]) and k.get("tech", {}).get(branch, 0) > lvl
                for k in self.kingdoms):
             stars = (stars + 1) // 2   # ideas spread: a tier someone else already knows costs half the stars
@@ -1450,6 +1493,11 @@ class Game:
             return f"{typ}s need Stables (research it at your capital)"
         if typ == "knight" and k["res"].get("iron", 0) < 1:
             return "a knight needs 1 iron (build an iron mine)"
+        if typ == "catapult":
+            if not k["tech"].get("engineering"):
+                return "catapults need Engineering (research it at your capital)"
+            if k["res"].get("wood", 0) < CATAPULT_WOOD:
+                return f"a catapult needs {CATAPULT_WOOD} wood"
         return None
 
     # ---- builders and projects
@@ -1820,6 +1868,9 @@ class Game:
             if o is not None:
                 r = SITES[s["kind"]]["res"]
                 self.kingdoms[o]["res"][r] = self.kingdoms[o]["res"].get(r, 0) + 1
+        for k in self.kingdoms:   # Grand Canal
+            if k["alive"] and self.civ_capital(k["idx"], "chinese"):
+                k["res"]["wood"] = k["res"].get("wood", 0) + 1
         if self.day % ORE_IRON_EVERY == 0:   # a kingdom with harvested ore also gets a little iron (1 every 3 days)
             for k in self.kingdoms:
                 if k["alive"] and not self.is_barb(k["idx"]) and any(
@@ -4031,6 +4082,8 @@ class Game:
             self.kingdoms[0]["res"][r] = n
         for b, lv in (L.get("tech") or {}).items():
             self.kingdoms[0]["tech"][b] = lv
+        for b, lv in (L.get("foe_tech") or {}).items():
+            self.kingdoms[1]["tech"][b] = lv
         for p in L.get("harbours") or []:
             self.harbours[tuple(p)] = {}
         for key, p in (L.get("relics") or {}).items():
@@ -4422,6 +4475,8 @@ class Game:
                 f += self.hut_food(p)
         if self.civ_capital(i, "egyptians"):
             f += 2
+        if self.civ_capital(i, "chinese"):
+            f += 1
         if self.event_active("drought"):
             f = max(0, f - 2)
         sn = self.season()
@@ -5048,11 +5103,13 @@ class Game:
         if cheb((u["x"], u["y"]), (t["x"], t["y"])) > self.rng_of(u):
             return "target out of range"
         fb = self.flank_bonus(u["owner"], (t["x"], t["y"]), u["id"])
-        atk = self.atk_of(u, cheb((u["x"], u["y"]), (t["x"], t["y"]))) * (1 + fb)
+        atk = self.atk_of(u, cheb((u["x"], u["y"]), (t["x"], t["y"]))) * (1 + fb) * self.matchup(u, t)
         af = atk * u["hp"] / sa["hp"]
         dfc = self.df_of(t) * t["hp"] / sd["hp"] * self.defence_bonus(t)
         tot = af + dfc
         dmg = int(af / tot * atk * 4.5 + 0.5)
+        if sa.get("volley") and dmg < t["hp"]:
+            dmg += max(1, dmg // 2)   # the second bolt
         t["hp"] -= dmg
         an, dn = self.kingdoms[u["owner"]]["name"], self.kingdoms[t["owner"]]["name"]
         msg = f"{an} {self.uname(u)} hit {dn} {self.uname(t)} for {dmg}" + (
@@ -5071,7 +5128,7 @@ class Game:
                 msg += " - 🔥 set ablaze by fire pots"
             if cheb((u["x"], u["y"]), (t["x"], t["y"])) <= self.rng_of(t) and not sd.get("builder") \
                     and not (sd.get("monster") and not self.on_water(u)):   # a kraken can't reach back onto the shore
-                ret = int(dfc / tot * self.counter_of(t) * 4.5 + 0.5)
+                ret = int(dfc / tot * self.counter_of(t) * self.matchup(t, u) * 4.5 + 0.5)
                 u["hp"] -= ret
                 msg += f"; took {ret} back"
                 if u["hp"] <= 0:
@@ -5109,14 +5166,16 @@ class Game:
         sa, sd = UNIT_TYPES[u["type"]], UNIT_TYPES[t["type"]]
         d = cheb((u["x"], u["y"]), (t["x"], t["y"]))
         fb = self.flank_bonus(u["owner"], (t["x"], t["y"]), u["id"])
-        atk = self.atk_of(u, d) * (1 + fb)
+        atk = self.atk_of(u, d) * (1 + fb) * self.matchup(u, t)
         af = atk * u["hp"] / sa["hp"]
         dfc = self.df_of(t) * t["hp"] / sd["hp"] * self.defence_bonus(t)
         tot = af + dfc
         dmg = int(af / tot * atk * 4.5 + 0.5)
+        if sa.get("volley") and dmg < t["hp"]:
+            dmg += max(1, dmg // 2)
         back = 0
         if t["hp"] - dmg > 0 and d <= self.rng_of(t) and not sd.get("builder") and not (sd.get("monster") and not self.on_water(u)):
-            back = int(dfc / tot * self.counter_of(t) * 4.5 + 0.5)
+            back = int(dfc / tot * self.counter_of(t) * self.matchup(t, u) * 4.5 + 0.5)
         return [dmg, back, int(t["hp"] - dmg <= 0), int(back >= u["hp"]), int(round(fb * 100)), round(self.defence_bonus(t), 2)]
 
     def act_heal(self, u, target):
@@ -5148,7 +5207,8 @@ class Game:
         if cheb((u["x"], u["y"]), p) > self.rng_of(u):
             return "target out of range"
         fb = self.flank_bonus(u["owner"], p, u["id"])
-        dmg = max(1, int(self.atk_of(u, cheb((u["x"], u["y"]), p)) * (1 + fb) * 1.5 * u["hp"] / sa["hp"] + 0.5))
+        dmg = max(1, int(self.atk_of(u, cheb((u["x"], u["y"]), p)) * (1 + fb) * 1.5 * u["hp"] / sa["hp"]
+                         * (SIEGE_VS_WALLS if sa.get("siege") else 1) + 0.5))
         an = self.kingdoms[u["owner"]]["name"]
         if self.camp_at(p) and not self.is_barb(u["owner"]):
             if not self.grave_open(f"{p[0]},{p[1]}") and self.camp_at(p).get("grave"):
@@ -5422,6 +5482,8 @@ class Game:
         k["stars"] -= cost
         if typ == "knight":
             k["res"]["iron"] -= 1
+        if typ == "catapult":
+            k["res"]["wood"] -= CATAPULT_WOOD
         if UNIT_TYPES[typ].get("naval"):
             k["res"]["wood"] -= WARSHIP_WOOD if typ == "warship" else SCOUT_WOOD
             pos = self.warship_spot(c)
@@ -7256,6 +7318,8 @@ def bot_orders(game, i):
         want_r.append("faith")
     if not lvl["masonry"] and any(c["wall"] > 0 for c in my_cities):
         want_r.append("masonry")
+    if not lvl.get("engineering") and lvl["weapons"] >= 1 and game.day >= 30 and len(my) >= 6:
+        want_r.append("engineering")
     WT = wonder_terms(game.cfg)
     if game.cfg.get("win_wonder") and have_cap and not cap.get("wonder") and stars >= WT["cost"] * 0.5:
         want_r = []   # saving up for the wonder
@@ -7466,8 +7530,14 @@ def bot_orders(game, i):
         cost.setdefault("knight", 999)
         cost.setdefault("horseman", 999)
         sp = unique_of(k["civ"])
+        horse_near = sum(1 for t in foes if t["type"] in MOUNTED and cheb(p, (t["x"], t["y"])) <= 5)
+        cats = sum(1 for u in my if u["type"] == "catapult")
         if sp and stars >= cost[sp] and r < 0.3:
             typ = sp
+        elif horse_near and stars >= cost.get("spearman", 999) and r < 0.55:
+            typ = "spearman"
+        elif cats < 1 + len(my) // 10 and stars >= cost.get("catapult", 999) and mem.get("target") and r < 0.35:
+            typ = "catapult"
         elif stars >= cost["knight"] and r < 0.3:
             typ = "knight"
         elif stars >= cost["horseman"] and r < 0.45:
@@ -7993,7 +8063,60 @@ LESSONS.update({
                "h1": (3, "warrior", (10, 3)), "h2": (3, "horseman", (12, 4))},
         tech={"faith": 1}, stars=18, foe_stars=24),
 })
-CAMPAIGN_ORDER = ["cp1", "cp2", "cp3", "cp4", "cp5", "cp6", "cp7", "cp8", "cp9", "cp10"]
+# ---- Book III: The Jade Throne. An empire from across the eastern sea, a league of free cities, and siege engines.
+LESSONS.update({
+    "cp11": dict(
+        title="Dragon Sails", size=16, scenario=dict(goal="survive", days=22, foe="General Shen"),
+        foe_civ="chinese", foe_color="#8a2a2a",
+        extra={(7, 5): FOREST, (7, 11): FOREST, (8, 3): MOUNTAIN, (8, 13): MOUNTAIN, (6, 8): FOREST},
+        cities=[("home", 0, True, (3, 8), WALL_HP), ("v1", 0, False, (5, 5), 0), ("far", 1, True, (12, 8), WALL_HP),
+                ("v2", 1, False, (11, 4), 0), ("vB", 1, False, (11, 12), 0)],
+        units={"df": (0, "defender", (3, 8)), "sp1": (0, "spearman", (4, 7)), "sp2": (0, "spearman", (4, 9)),
+               "sp3": (0, "spearman", (5, 6)), "ar": (0, "archer", (3, 9)), "a2": (0, "archer", (2, 8)), "mk": (0, "monk", (2, 7)),
+               "e1": (1, "horseman", (10, 7)), "e2": (1, "horseman", (10, 9)), "e3": (1, "knight", (11, 8)),
+               "e4": (1, "horseman", (9, 5)), "e5": (1, "archer", (12, 9)), "e6": (1, "knight", (10, 11))},
+        tech={"faith": 1}, foe_tech={"stables": 1}, stars=14, foe_stars=10),
+    "cp12": dict(
+        title="The League of Cities", size=16, scenario=dict(goal="treaty", **{"with": 2}, keep=2, days=18, foe="General Shen"),
+        foe_civ="chinese", foe_color="#8a2a2a",
+        others=[dict(name="Archon Theron", civ="greeks", stars=5)], grudges={(2, 0): 6},
+        extra={(7, 6): MOUNTAIN, (8, 6): MOUNTAIN, (6, 10): FOREST, (9, 12): FOREST, (3, 4): FOREST},
+        cities=[("home", 0, True, (3, 8), WALL_HP), ("v1", 0, False, (5, 11), 0), ("far", 1, True, (11, 3), WALL_HP),
+                ("v2", 1, False, (8, 2), 0), ("ally", 2, True, (11, 11), WALL_HP), ("vA", 2, False, (13, 8), 0)],
+        units={"w1": (0, "warrior", (4, 7)), "sp": (0, "spearman", (4, 9)), "ar": (0, "archer", (3, 9)), "kn": (0, "horseman", (5, 9)),
+               "e1": (1, "horseman", (10, 5)), "e2": (1, "knight", (11, 4)), "e3": (1, "archer", (12, 4)), "e4": (1, "horseman", (9, 4)),
+               "a1": (2, "spearman", (11, 10)), "a2": (2, "archer", (12, 11))},
+        tech={"faith": 1}, foe_tech={"stables": 1}, stars=14, foe_stars=10),
+    "cp13": dict(
+        title="The Jade Gate", size=16, scenario=dict(goal="capture", city="vC", days=30, foe="General Shen"),
+        foe_civ="chinese", foe_color="#8a2a2a",
+        extra={(9, 5): MOUNTAIN, (9, 6): MOUNTAIN, (9, 10): MOUNTAIN, (9, 11): MOUNTAIN, (6, 4): FOREST, (6, 12): FOREST},
+        cities=[("home", 0, True, (2, 8), WALL_HP), ("v1", 0, False, (4, 5), 0), ("vC", 1, False, (10, 8), WALL_HP * 2),
+                ("far", 1, True, (14, 4), WALL_HP), ("v2", 1, False, (13, 12), 0)],
+        units={"c1": (0, "catapult", (4, 8)), "c2": (0, "catapult", (4, 9)), "w1": (0, "warrior", (5, 7)), "w2": (0, "warrior", (5, 9)),
+               "sp": (0, "spearman", (5, 8)), "ar": (0, "archer", (3, 8)), "mk": (0, "monk", (3, 9)), "bld": (0, "builder", (2, 9)),
+               "e1": (1, "defender", (10, 8)), "e2": (1, "archer", (11, 7)), "e3": (1, "archer", (11, 9)),
+               "e4": (1, "spearman", (12, 8)), "e5": (1, "horseman", (13, 6)), "e6": (1, "defender", (11, 8)),
+               "e7": (1, "knight", (12, 10)), "e8": (1, "archer", (12, 6))},
+        tech={"faith": 1, "engineering": 1}, foe_tech={"stables": 1, "masonry": 1}, stars=14, res={"wood": 4}, foe_stars=16),
+    "cp14": dict(
+        title="The Jade Throne", size=16, scenario=dict(goal="conquer", targets=[1], days=45, foe="The Jade Empress"),
+        foe_civ="chinese", foe_color="#8a2a2a",
+        others=[dict(name="Archon Theron", civ="greeks", stars=10)], treaties=[(0, 2)],
+        extra={(8, 7): MOUNTAIN, (8, 9): MOUNTAIN, (6, 3): FOREST, (6, 13): FOREST, (11, 6): FOREST},
+        cities=[("home", 0, True, (2, 8), WALL_HP), ("v1", 0, False, (4, 4), 0), ("v2", 0, False, (4, 12), 0),
+                ("far", 1, True, (12, 8), WALL_HP * 2), ("vB", 1, False, (10, 4), 0), ("vC", 1, False, (10, 12), WALL_HP),
+                ("ally", 2, True, (14, 3), WALL_HP)],
+        units={"c1": (0, "catapult", (3, 7)), "c2": (0, "catapult", (3, 9)), "w1": (0, "warrior", (4, 8)), "kn": (0, "knight", (3, 8)),
+               "sp1": (0, "spearman", (5, 7)), "sp2": (0, "spearman", (5, 9)), "ar": (0, "archer", (4, 6)), "a2": (0, "archer", (4, 10)),
+               "mk": (0, "monk", (2, 9)),
+               "e1": (1, "defender", (12, 8)), "e2": (1, "archer", (11, 8)), "e3": (1, "archer", (12, 7)), "e4": (1, "knight", (11, 9)),
+               "e5": (1, "spearman", (10, 8)), "e6": (1, "horseman", (10, 5)), "e7": (1, "archer", (10, 11)), "e8": (1, "spearman", (13, 9)),
+               "e9": (1, "knight", (13, 7)), "e10": (1, "defender", (10, 12)),
+               "a1": (2, "spearman", (13, 3)), "a2": (2, "archer", (14, 4))},
+        tech={"faith": 1, "engineering": 1}, foe_tech={"stables": 1, "masonry": 1}, stars=20, res={"wood": 6}, foe_stars=22),
+})
+CAMPAIGN_ORDER = ["cp1", "cp2", "cp3", "cp4", "cp5", "cp6", "cp7", "cp8", "cp9", "cp10", "cp11", "cp12", "cp13", "cp14"]
 
 
 def lesson_config(lesson, me=None):
@@ -9052,7 +9175,8 @@ function drawTerrain(t){t=t||performance.now()/1000;
 const cityCache=new Map();
 const CULT={romans:{wall:'#efe6d6',roof:'#c2553a',kind:'gable'},britons:{wall:'#c8b28a',roof:'#c9a24a',kind:'round'},mongols:{wall:'#f1ece0',roof:'#e6dfcf',kind:'yurt'},
  egyptians:{wall:'#dcc58c',roof:'#cdb57a',kind:'flat'},franks:{wall:'#efe9dc',roof:'#5d6470',kind:'timber'},norse:{wall:'#7a5434',roof:'#4c6b35',kind:'long'},
- japanese:{wall:'#f4efe4',roof:'#3d2b2b',kind:'hip'},persians:{wall:'#e9dbbb',roof:'#c9a66b',kind:'dome'}};
+ japanese:{wall:'#f4efe4',roof:'#3d2b2b',kind:'hip'},persians:{wall:'#e9dbbb',roof:'#c9a66b',kind:'dome'},
+ greeks:{wall:'#f3efe6',roof:'#b5562f',kind:'gable'},chinese:{wall:'#e8dcc4',roof:'#2f4a3a',kind:'hip'}};
 const NEUTRAL_ROOF='#4f7fc0';
 function cityBake(c){const it=[],flags=[],smoke=[];const x0=c.x+.5,z0=c.y+.5;const ownC=c.owner!=null&&S.kingdoms[c.owner]?S.kingdoms[c.owner].color:NEUTRAL_ROOF;
  const B=(m,cc,mat)=>it.push([m,typeof cc=='string'?hex(cc):cc,mat]);const own=hex(ownC),ownD=mixc(own,[0,0,0],.3);
@@ -9498,6 +9622,12 @@ function drawHead(civ,type,o){const{x,z,top,eyeY,ef,r,bw,ry,fx,fz,rx,rz,col,P}=o
   for(const s of[-1,1]){const[hx,hz]=P(s*r*bw*.42,0);draw(M.cone,hex('#efe6d2'),TRS(hx,top-r*.2,hz,r*.18,r*.7,r*.18,ry,-s*.7),.2)}
   {const[px,pz]=P(r*.2,ef+r*.02);B(M.box,'#8b1e1e',TRS(px,eyeY-r*.45,pz,r*.5,r*.08,r*.04,ry),.2)}break   // horned helm and war paint
  case'persians':B(M.cyl,'#efe3c2',TRS(x,top-r*.25,z,r*bw*.62,r*.85,r*bw*.62));B(M.cyl,'#ffcf3a',TRS(x,top-r*.05,z,r*bw*.64,r*.12,r*bw*.64),.3);break   // tall tiara
+ case'greeks':B(M.sph,'#c9943a',TRS(x,top-r*.45,z,r*bw*.9,r*.92,r*bw*.9,ry),.3);
+  for(const s of[-1,1]){const[px,pz]=P(s*r*bw*.3,ef-r*.02);B(M.box,'#b8862e',TRS(px,eyeY-r*.45,pz,r*.2,r*.55,r*.1,ry),.25)}   // Corinthian cheek plates
+  {const[cx,cz]=P(0,-r*.1);draw(M.sph,o.col,TRS(cx,top+r*.42,cz,r*.18,r*.55,r*bw*.72,ry),.2);B(M.box,'#b8862e',TRS(cx,top+r*.02,cz,r*.1,r*.2,r*.5,ry),.3)}break   // horsehair crest, front to back
+ case'chinese':B(M.sph,'#3a3a40',TRS(x,top-r*.42,z,r*bw*.9,r*.88,r*bw*.9,ry),.12);
+  for(let i=0;i<4;i++){const an=ry+i*Math.PI/2+.4;B(M.box,'#5a5a62',TRS(x+Math.cos(an)*r*bw*.42,top-r*.7,z+Math.sin(an)*r*bw*.42,r*.3,r*.35,r*.06,-an+Math.PI/2),.1)}   // lamellar neck guard
+  B(M.cone,'#e8c547',TRS(x,top+r*.12,z,r*.14,r*.35,r*.14),.35);draw(M.sph,hex('#c92a2a'),TRS(x,top+r*.36,z,r*.2,r*.22,r*.2),.2);break   // a red tassel on a gilt spike
  }}
 // ---- Ironling troops: little soldiers with legs, a tunic or armour, arms that hold their weapons, and a face
 const SKIN=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac','#d9a877'];
@@ -9740,6 +9870,8 @@ const NAVY={
  norse:{name:'longship',h:{b:.11,d:.07,sb:.26,ss:.24,sp:4,pw:2,fl:.85,kr:.7},wood:'#4a3220',band:'#2a1c12',trim:'k',sail:'#f1e6d0',stripe:'kstripes',oars:8,dragon:1,shields:'mix',mast:[.0],emblem:null},
  japanese:{name:'atakebune',h:{b:.18,d:.1,sb:.07,ss:.05,sp:2,pw:3.2,fl:.4,kr:.2,bb:.45,bs:.55},wood:'#3a2a22',band:'k',trim:'#d8b34a',sail:'#ddd0aa',stripe:null,matstripes:1,oars:7,castle:'yagura',mast:[.18],emblem:'mon',nobori:1},
  persians:{name:'dhow',h:{b:.13,d:.09,sb:.12,ss:.16,sp:2,pw:1.6,fl:.75,kr:.4,bs:.35},wood:'#7d4a24',band:'#1f8a96',trim:'k',sail:'#efe5cf',stripe:'kedge',oars:0,lateen:1,mast:[.12],emblem:null,sternhouse:1},
+ greeks:{name:'trireme',h:{b:.12,d:.075,sb:.08,ss:.2,sp:3,pw:2.2,fl:.8,kr:.3},wood:'#3a2a1e',band:'k',trim:'#c9943a',sail:'#f3efe6',stripe:'k',oars:9,ram:'#c9943a',eye:1,aplustre:1,mast:[.02],emblem:null},
+ chinese:{name:'junk',h:{b:.17,d:.1,sb:.06,ss:.15,sp:2,pw:3,fl:.4,kr:.2,bb:.5,bs:.72},wood:'#5a2418',band:'k',trim:'#e8c547',sail:'#c9542a',stripe:null,battens:1,oars:0,eye:1,mast:[.14,-.1],castle:'junk',emblem:null},
  barbarians:{name:'raider',h:{b:.11,d:.07,sb:.15,ss:.13,sp:3,pw:2,fl:.85,kr:.5},wood:'#3a2c20',band:'#1e1610',trim:'#8a7a60',sail:'#2a2522',stripe:null,oars:6,mast:[0],emblem:'skull'}};
 const NAVY_DEF=NAVY.barbarians;
 // draw one ship. kind: 'war' (warship), 'scout' (scout ship) or 'boat' (troops being ferried). Returns the deck point, for the rider
@@ -9850,7 +9982,24 @@ function drawFar(u,a,t,col){const key=farKey(u,col);let e=FARC.get(key);
  gl.uniformMatrix4fv(U.uM,false,M4);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uWave,0);gl.drawArrays(gl.TRIANGLES,0,e.n);
  if(OPT.hp!='damaged'||u.hp<u.maxhp)hpBar(a.x,e.top+.32,a.z,u.hp/u.maxhp,.5,u.id);
  return[a.x,e.top,a.z]}
-function drawBlob(u,a,t){if(u.type=='dragon')return drawBlobLegacy(u,a,t);if(u.type=='warship')return drawShipU(u,a,t,'war');if(u.type=='scout_ship')return drawShipU(u,a,t,'scout');if(u.type=='merchant')return drawShipU(u,a,t,'merchant');if(UNDEAD[u.type])return drawUndead(u,a,t);if(u.type=='kraken')return drawKraken(u,a,t);
+function drawCatapult(u,a,t){const k=S.kingdoms[u.owner];let col=hex(k.color);
+ if(S.me&&S.me.my_turn&&u.owner==S.me.idx){const inf=S.me.units[u.id];if(inf&&!inf.moves.length&&!inf.attacks.length)col=mix(col,[0,0,0],.45)}
+ const g=HL,ry=unitHeading(u,a,performance.now()/1000),fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
+ const P=(sr,sf)=>[a.x+rx*sr+fx*sf,a.z+rz*sr+fz*sf],wood=hex('#7a4a22'),dk=hex('#4a2f18'),iron=hex('#6d757e');
+ const nw=performance.now()/1000,fling=a.aim&&nw-a.aim.t0<.6?Math.sin((nw-a.aim.t0)/.6*Math.PI):0;
+ draw(M.sph,[0,0,0],TRS(a.x,g+.005,a.z,.62,.01,.5,ry));
+ for(const s of[-1,1]){const[bx,bz]=P(s*.13,0);draw(M.box,wood,TRS(bx,g+.1,bz,.04,.04,.5,ry),.04);   // the two side beams
+  for(const f of[-.17,.17]){const[wx,wz]=P(s*.17,f);draw(M.cyl,dk,TRS(wx,g+.07,wz,.14,.025,.14,ry+Math.PI/2,Math.PI/2));draw(M.cyl,iron,TRS(wx,g+.07,wz,.04,.035,.04,ry+Math.PI/2,Math.PI/2),.2)}   // wheels
+  const[ux,uz]=P(s*.13,-.04);draw(M.box,wood,TRS(ux,g+.22,uz,.035,.26,.035,ry),.04)}   // uprights
+ {const[cx,cz]=P(0,-.04);draw(M.box,col,TRS(cx,g+.32,cz,.3,.04,.05,ry),.15)}   // the crossbar, painted in the kingdom's colour
+ {const ang=-.95+fling*1.9,L=.42,[px,pz]=P(0,-.04);const tipF=-.04-Math.cos(ang)*L*.0,hy=g+.2;   // the throwing arm swings forward when it fires
+  draw(M.box,wood,TRS(px+fx*Math.sin(ang)*L*.5,hy+Math.cos(ang)*L*.5,pz+fz*Math.sin(ang)*L*.5,.035,L,.035,ry,ang),.05);
+  const ex=px+fx*Math.sin(ang)*L,ey=hy+Math.cos(ang)*L,ez=pz+fz*Math.sin(ang)*L;draw(M.sph,dk,TRS(ex,ey,ez,.09,.05,.09,ry),.05);if(!fling||fling<.5)draw(M.sph,hex('#9a948a'),TRS(ex,ey+.04,ez,.06,.06,.06),.05)}
+ {const[fx2,fz2]=P(-.15,.2);draw(M.cyl,dk,TRS(fx2,g+.3,fz2,.012,.32,.012,ry));draw(M.box,col,TRS(fx2+rx*.05,g+.42,fz2+rz*.05,.1,.07,.006,ry),.25)}   // a little pennant
+ const yb=g+.62;if(OPT.hp!='damaged'||u.hp<u.maxhp)hpBar(a.x,yb,a.z,u.hp/u.maxhp,.5,u.id);
+ if(u.rank)for(let i=0;i<u.rank;i++){const o=(i-(u.rank-1)/2)*.13;draw(M.pyr,hex('#ffcf3a'),TRS(a.x+Math.cos(ry)*o,yb+.11,a.z-Math.sin(ry)*o,.09,.11,.09,ry+Math.PI/4),.55)}
+ return [a.x,g+.3,a.z]}
+function drawBlob(u,a,t){if(u.type=='dragon')return drawBlobLegacy(u,a,t);if(u.type=='catapult'&&!u.afloat)return drawCatapult(u,a,t);if(u.type=='warship')return drawShipU(u,a,t,'war');if(u.type=='scout_ship')return drawShipU(u,a,t,'scout');if(u.type=='merchant')return drawShipU(u,a,t,'merchant');if(UNDEAD[u.type])return drawUndead(u,a,t);if(u.type=='kraken')return drawKraken(u,a,t);
  const k=S.kingdoms[u.owner];let col=hex(k.color);
  if(S.me&&S.me.my_turn&&u.owner==S.me.idx){const inf=S.me.units[u.id];if(inf&&!inf.moves.length&&!inf.attacks.length&&!inf.capture&&!(inf.heals||[]).length)col=mix(col,[0,0,0],.45)}
  const T=u.type,mounted=T=='horseman'||T=='horse_archer'||T=='paladin',chariot=T=='chariot';
@@ -9915,6 +10064,8 @@ function drawBlob(u,a,t){if(u.type=='dragon')return drawBlobLegacy(u,a,t);if(u.t
  if(gen&&u.at>=3){seg(0,.19,0,.35,0,.22,.17,dsteel,.2,M.cyl);ball(0,.28,.02,.21,.18,.16,steel,.35);for(const s of[-1,1])ball(s*.1,.335,0,.085,.055,.085,steel,.3)}   // plate
  if(T=='legionary'&&!lod)for(const h of[.22,.27,.32])seg(0,h,0,h+.012,0,.205,.155,dsteel,.2,M.cyl);   // lorica segmentata
  if(T=='immortal')for(const[h,c]of[[.24,'#e8c547'],[.3,'#2e6fbd']])seg(0,h,0,h+.018,0,.205,.155,hex(c),.2,M.cyl);
+ if(T=='hoplite'){ball(0,.28,.015,.205,.19,.155,hex('#c9943a'),.35);seg(0,.13,0,.19,0,.2,.155,hex('#efe6d2'),.05,M.cyl)}   // bronze muscle cuirass, linen skirt
+ if(T=='repeater'&&!lod)for(const h of[.21,.25,.29,.33])seg(0,h,0,h+.03,0,.21,.16,hex(h*100%8<4?'#3a3a40':'#5a5a62'),.1,M.cyl);   // lamellar coat
  if(T=='samurai')for(const h of[.24,.3])seg(0,h,0,h+.012,0,.205,.155,col,.25,M.cyl);
  if(T=='berserker'){ball(0,.29,-.06,.24,.22,.1,hex('#6b4a2e'));for(const s of[-1,1])ball(s*.1,.33,-.02,.09,.06,.09,hex('#6b4a2e'))}   // bear-fur cape
  if(!lod&&!plate&&T!='woad_raider'&&T!='samurai'&&T!='berserker')seg(0,.185,0,.205,0,.205,.155,leather,0,M.cyl);   // belt
@@ -9928,6 +10079,8 @@ function drawBlob(u,a,t){if(u.type=='dragon')return drawBlobLegacy(u,a,t);if(u.t
  if(T=='defender'||T=='immortal'||T=='hero'){R=[.15,.25,.05];L=[-.12,.24,.12]}
  if(T=='builder'){const sw=WORKING.has(u.id)?Math.max(0,Math.sin(t*9+u.id)):0;R=[.16,.3+.13*sw,.08+.06*sw];L=[-.14,.22,.07]}   // hammering away on a site
  if(T=='monk'){R=[.16,.27,.08];L=[-.06,.25,.12]}
+ if(T=='spearman'||T=='hoplite'){R=[.14,.3,.08];L=[-.12,.25,.12]}
+ if(T=='repeater'){R=[.05,.27,.13];L=[-.07,.29,.15]}
  if(T=='horseman'||T=='paladin'){R=[.14,.24,.08];L=[-.12,.22,.1]}
  const sleeve=plate?steel:T=='woad_raider'?torsoC:tunic;
  for(const[s,h]of[[1,R],[-1,L]]){const er=(s*ss+h[0])/2+s*.03,eh=(sh+h[1])/2-.03;cyl(s*ss,sh,er,eh,h[2]*.5,.055,sleeve,plate?.25:0);cyl(er,eh,h[0],h[1],h[2],.048,T=='woad_raider'?torsoC:plate?steel:sleeve,plate?.25:0);
@@ -9978,6 +10131,15 @@ function drawBlob(u,a,t){if(u.type=='dragon')return drawBlobLegacy(u,a,t);if(u.t
   {const[px,pz]=P(.08,-.09);draw(M.cyl,hex('#3a2a1a'),TRS(px,Y(.25),pz,.012,.45*S0,.012,ry));draw(M.box,col,TRS(px+rx*.045,Y(.53),pz+rz*.045,.09*S0,.16*S0,.006,ry),.2);ball(.125,.61,-.085,.04,.04,.008,[1,1,1],.3)}}
  if(T=='immortal'){seg(L[0]-.01,.04,L[0]-.01,.42,L[2]+.05,.17,.018,hex('#c9a66b'),.05);for(let i=1;i<6;i++)seg(L[0]-.095,.04+i*.063,L[0]+.075,.04+i*.063,L[2]+.062,.006,.006,hex('#8a6a3a'),.05);
   for(const o of[-.05,0,.05])seg(L[0]-.01+o,.04,L[0]-.01+o,.42,L[2]+.063,.006,.006,hex('#8a6a3a'),.05);spear(R[0],.0,.72,0,R[2]);ball(R[0],.0,R[2],.04,.04,.04,gold,.4);quiver(.08,.18,-.08,-.3)}
+ if(T=='spearman'){spear(R[0],-.08,.85,-.25,R[2]);disc(L[0]-.02,L[1],L[2]+.05,.085,.02,hex('#7a5232'));disc(L[0]-.02,L[1],L[2]+.065,.06,.008,col,.1)}   // a long spear levelled forward and a small wooden buckler
+ if(T=='hoplite'){spear(R[0],-.02,.8,-.15,R[2]);disc(L[0]-.02,L[1],L[2]+.06,.15,.025,hex('#c9943a'),.4);disc(L[0]-.02,L[1],L[2]+.085,.12,.006,col,.15);
+  {const lc=hex('#efe6d2');seg(L[0]-.02,L[1]+.07,L[0]-.07,L[1]-.07,L[2]+.09,.02,.004,lc,.3);seg(L[0]-.02,L[1]+.07,L[0]+.03,L[1]-.07,L[2]+.09,.02,.004,lc,.3)}   // the bronze aspis with a lambda
+  if(!lod)for(const s of[-1,1])cyl(s*.048,.04,s*.05,.12,.01,.06,hex('#c9943a'),.3)}   // greaves
+ if(T=='repeater'){const cw=hex('#5a3a1e'),mid2=[(R[0]+L[0])/2,(R[1]+L[1])/2+.02,(R[2]+L[2])/2+.03];
+  seg(mid2[0],mid2[1]-.02,mid2[0],mid2[1]-.02,mid2[2]+.12,.035,.035,cw);   // the stock, pointing at the target
+  {const[px,pz]=P(mid2[0],mid2[2]+.1);draw(M.box,cw,TRS(px,Y(mid2[1]-.01),pz,.04*S0,.04*S0,.2*S0,ry));draw(M.box,hex('#7a5232'),TRS(px,Y(mid2[1]+.05),pz,.05*S0,.07*S0,.09*S0,ry),.05);   // the bolt magazine on top
+   const[bx,bz]=P(mid2[0],mid2[2]+.19);draw(M.box,wood,TRS(bx,Y(mid2[1]-.01),bz,.26*S0,.02*S0,.025*S0,ry),.05)}   // the bow across the front
+  quiver(.09,.17,-.07,-.25)}
  // ---- health bar, ranks or the special-troop star, above the head
  const yb=Y(hc+D*.5)+.09+(T=='knight'?.07:T=='samurai'?.12:0);
  if(OPT.hp!='damaged'||u.hp<u.maxhp)hpBar(a.x,yb,a.z,u.hp/u.maxhp,.5,u.id);
@@ -10152,7 +10314,7 @@ function fxDiff(A,B){const now=performance.now()/1000,old={};for(const u of A.un
  const blow=(a,v)=>{const now=performance.now()/1000;const d=Math.max(Math.abs(a.x-v.x),Math.abs(a.y-v.y));
   const civ=(S.kingdoms[a.owner]||{}).civ;if(civ&&CRY[civ])sfxAt('cry_'+civ,a.x+.5,a.y+.5,2.2);if(a.type=='kraken')sfxAt('roar',a.x+.5,a.y+.5,1.5);
   if(d<=1){const an=anim[a.id];if(an)an.lunge={dx:v.x-a.x,dz:v.y-a.y,t0:now};sfxAt('clash',v.x+.5,v.y+.5,.12)}
-  else{sfxAt('arrow',v.x+.5,v.y+.5,.15);FX.push({k:'arrow',x0:a.x+.5,z0:a.y+.5,x1:v.x+.5,z1:v.y+.5,t0:now,dur:.45,naval:a.type=='warship'});const an=anim[a.id];if(an)an.aim={x:v.x+.5,z:v.y+.5,t0:now}}};
+  else{sfxAt('arrow',v.x+.5,v.y+.5,.15);FX.push({k:'arrow',x0:a.x+.5,z0:a.y+.5,x1:v.x+.5,z1:v.y+.5,t0:now,dur:a.type=='catapult'?.7:.45,naval:a.type=='warship'||a.type=='catapult',stone:a.type=='catapult'});const an=anim[a.id];if(an)an.aim={x:v.x+.5,z:v.y+.5,t0:now}}};
  const strike=v=>{if(done.has(v.id))return;const c=near(v,3);if(c.length)blow(c[0],v)};   // damage nobody reported (fire, a relic): best guess
  // the engine reports every attack: the Ironling that attacked lunges or shoots, and the defender hits back if it did
  const done=new Set(),zs=B.strikes||[],top=zs.reduce((m,z)=>Math.max(m,z.n),0);
@@ -10180,8 +10342,8 @@ function drawFx(t,VP){const keep=[];for(const f of FX){const a=(t-f.t0)/f.dur;if
   if(f.k=='hit'){const h=tileTop(Math.floor(f.x),Math.floor(f.z))+.35;draw(M.sph,hex('#ffd2a0'),TRS(f.x,h,f.z,.3*(1-a)+.05,.3*(1-a)+.05,.3*(1-a)+.05),1.2*(1-a));
    for(let i=0;i<7;i++){const an=i*2.39+f.t0*7,r=.08+a*.42;draw(M.sph,hex(i%2?'#ffb347':'#ff5a3a'),TRS(f.x+Math.cos(an)*r,h+a*.25-a*a*.5+.1,f.z+Math.sin(an)*r,.05*(1-a),.05*(1-a),.05*(1-a)),1.3)}}
   else if(f.k=='heal'){const h=tileTop(Math.floor(f.x),Math.floor(f.z));for(let i=0;i<6;i++){const an=i*1.05+t*2,r=.22;draw(M.sph,hex('#9dff8a'),TRS(f.x+Math.cos(an)*r,h+.15+a*.8+i*.04,f.z+Math.sin(an)*r,.05,.05,.05),1.2*(1-a))}}
-  else if(f.k=='arrow'){const x=f.x0+(f.x1-f.x0)*a,z=f.z0+(f.z1-f.z0)*a,d=Math.hypot(f.x1-f.x0,f.z1-f.z0),h0=f.naval?HW+.4:tileTop(Math.floor(f.x0),Math.floor(f.z0))+.5,h1=tileTop(Math.floor(f.x1),Math.floor(f.z1))+.35;
-   const y=h0+(h1-h0)*a+Math.sin(a*Math.PI)*d*.28;for(let i=0;i<4;i++){const b=Math.max(0,a-i*.04),xb=f.x0+(f.x1-f.x0)*b,zb=f.z0+(f.z1-f.z0)*b,yb=h0+(h1-h0)*b+Math.sin(b*Math.PI)*d*.28;
+  else if(f.k=='arrow'){const x=f.x0+(f.x1-f.x0)*a,z=f.z0+(f.z1-f.z0)*a,d=Math.hypot(f.x1-f.x0,f.z1-f.z0),h0=f.naval&&!f.stone?HW+.4:tileTop(Math.floor(f.x0),Math.floor(f.z0))+.5,h1=tileTop(Math.floor(f.x1),Math.floor(f.z1))+.35;
+   const arc=f.stone?.5:.28,y=h0+(h1-h0)*a+Math.sin(a*Math.PI)*d*arc;for(let i=0;i<4;i++){const b=Math.max(0,a-i*.04),xb=f.x0+(f.x1-f.x0)*b,zb=f.z0+(f.z1-f.z0)*b,yb=h0+(h1-h0)*b+Math.sin(b*Math.PI)*d*arc;
     draw(M.sph,hex(f.naval?'#3a3a3a':'#e8d7a8'),TRS(xb,yb,zb,(f.naval?.09:.045)*(1-i*.2),(f.naval?.09:.045)*(1-i*.2),(f.naval?.09:.045)*(1-i*.2)),f.naval?0:.4)}}
   else if(f.k=='death'){const h=f.sea?HW:tileTop(Math.floor(f.x),Math.floor(f.z));
    for(let i=0;i<9;i++){const an=i*.7+f.t0,r=.1+a*.35+(i%3)*.05,sz=.12+a*.3;draw(M.sph,f.sea?hex('#e8f4ff'):mix(hex('#5a5550'),hex('#a9a39a'),a),TRS(f.x+Math.cos(an)*r,h+.1+a*(.5+(i%4)*.12),f.z+Math.sin(an)*r,sz,sz,sz),f.sea?.4:0)}
@@ -10550,7 +10712,7 @@ function onTap(cx,cy){const p=pick(cx,cy);const me=S&&S.me;
     if(ok.length==1&&js.length==1)return jobGo(sel.id,ok[0]);sel.jt=[x,y];return renderPlay(true)}}
   const su=S.units.find(q=>q.id==sel.id);const myc=me.cities.find(c=>c.x==x&&c.y==y);
   if(su&&su.x==x&&su.y==y&&myc){sel={kind:'city',x,y};return renderPlay(true)}}
- const u=S.units.find(q=>q.x==x&&q.y==y&&q.owner==me.idx);if(u){sel={kind:'unit',id:u.id};window.__hupP=({romans:1,britons:.92,mongols:.85,egyptians:1.1,franks:.96,norse:.8,japanese:1.15,persians:1.05}[(S.kingdoms[me.idx]||{}).civ]||1)*(u.type=='hero'?.8:u.type=='builder'?1.15:1);sfx('hup',.08);return renderPlay(true)}
+ const u=S.units.find(q=>q.x==x&&q.y==y&&q.owner==me.idx);if(u){sel={kind:'unit',id:u.id};window.__hupP=({romans:1,britons:.92,mongols:.85,egyptians:1.1,franks:.96,norse:.8,japanese:1.15,persians:1.05,greeks:.98,chinese:1.08}[(S.kingdoms[me.idx]||{}).civ]||1)*(u.type=='hero'?.8:u.type=='builder'?1.15:1);sfx('hup',.08);return renderPlay(true)}
  const c=me.cities.find(c=>c.x==x&&c.y==y);if(c){sel={kind:'city',x,y};return renderPlay(true)}
  sel=null;renderPlay(true)}
 
@@ -10941,7 +11103,9 @@ const CRY={   // a short signature call for each people, played when their troop
  franks:t=>{for(const[p,v]of[[1,.07],[2.4,.035],[3,.025],[4.2,.015]])vtone(330*p,t,1.2,'sine',v)},             // a bell
  norse:t=>{vib(110,t,1.0,'sawtooth',.07,4,.02,147)},                                                           // the lur horn
  japanese:t=>{snoise(t,.35,.4,'lowpass',180);vtone(70,t,.35,'sine',.3,null,45);snoise(t+.18,.18,.16,'bandpass',750);snoise(t+.18,.16,.1,'bandpass',1250)},   // taiko and a shout
- persians:t=>{vib(294,t,.9,'square',.035,5.5,.008,311)}};                                                      // the karnay
+ persians:t=>{vib(294,t,.9,'square',.035,5.5,.008,311)},                                                      // the karnay
+ greeks:t=>{vib(262,t,.25,'sawtooth',.045,6,.01);vib(392,t+.22,.25,'sawtooth',.045,6,.01);vib(523,t+.44,.45,'sawtooth',.05,6,.012)},   // the salpinx
+ chinese:t=>{snoise(t,.5,.5,'lowpass',140);vtone(90,t,.5,'sine',.25,null,60);snoise(t+.02,.9,.18,'bandpass',3400)}};                    // a war gong                                                      // the karnay
 Object.assign(SFX,{
  clash:t=>{const p=.85+Math.random()*.35;snoise(t,.09,.3,'highpass',3200);vtone(2100*p,t,.32,'triangle',.05,null,1900*p);vtone(3150*p,t,.22,'sine',.035);vtone(130,t,.12,'sine',.12,null,80)},
  arrow:t=>{snoise(t,.28,.12,'bandpass',2400);vtone(900,t,.25,'sine',.02,null,500);snoise(t+.42,.06,.25,'lowpass',700)},
@@ -11075,7 +11239,7 @@ function soundEvents(){if(!S||!S.events)return;const sig=e=>e.day+'|'+e.text;con
   else if(/ hit | shot /.test(t))sfx('attack',.22)}}
 
 // ---------------------------------------------------------------- civilization crests
-const CREST={romans:'🦅',britons:'🐗',mongols:'🐎',egyptians:'☥',franks:'⚜',norse:'🪓',japanese:'⛩',persians:'🦁'};
+const CREST={romans:'🦅',britons:'🐗',mongols:'🐎',egyptians:'☥',franks:'⚜',norse:'🪓',japanese:'⛩',persians:'🦁',greeks:'🏛',chinese:'🐉'};
 function crest(civ,col){const c=col||(CIVS[civ]||{}).color||'#777';
  return `<svg class="crest" viewBox="0 0 84 100"><defs><linearGradient id="cg${civ}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
  <path d="M42 3 L80 14 V46 C80 72 63 88 42 97 C21 88 4 72 4 46 V14 Z" fill="${c}" stroke="#e2b65a" stroke-width="3.5"/>
@@ -11120,7 +11284,7 @@ function homeHTML(){const P=prof();
 // ---- what's new: shown on the menu until the player closes it, once per version
 const NEWS_VER='3.5';
 function newsCard(){if(LS.get('news',{}).v===NEWS_VER)return'';
- const it=[['🌍','Play online',"menuShow('friends')"],['💬','Talk to rivals',"menuShow('skirmish')"],['📖','Story Book II',"menuShow('story')"],['🥁','Battle sounds',"menuShow('options')"],['⚡','Faster big maps',"menuShow('skirmish')"],['📣','Send feedback',"menuShow('feedback')"]];
+ const it=[['🌍','Play online',"menuShow('friends')"],['💬','Talk to rivals',"menuShow('skirmish')"],['📖','Story Book III',"menuShow('story')"],['🥁','Battle sounds',"menuShow('options')"],['⚡','Faster big maps',"menuShow('skirmish')"],['📣','Send feedback',"menuShow('feedback')"]];
  return `<div class="news"><div class="nh"><b>✨ New in ${NEWS_VER}</b><button class="ghost" title="Hide" onclick="LS.set('news',{v:NEWS_VER});menuShow('home')">✕</button></div>
   <p>Thanks for testing! This version adds the things below. Found a problem or have an idea? <a href="#" onclick="menuShow('feedback');return false">Tell us</a>.</p>
   <div class="nb">${it.map(([i,t,f])=>`<button class="ghost" onclick="${f}">${i} ${t}</button>`).join('')}</div>
@@ -11605,7 +11769,7 @@ async function coachSay(html,{hint,go,alt,altFn}={}){const c=coachEl(),B=documen
  if(go){G.textContent=go===true?'Continue ▸':go;return new Promise(res=>{G.onclick=()=>{sfx('click');G.hidden=true;res()}})}}
 function coachHint(html){const H=document.getElementById('coachH');if(!H||H.innerHTML==html)return;H.innerHTML=html;H.classList.toggle('on',!!html)}
 function coachDots(){coachEl();const L=TUT.lesson,D=document.getElementById('coachD');D.innerHTML=L.steps.map((s,i)=>`<i class="${i<TUT.i?'d':i==TUT.i?'c':''}"></i>`).join('');
- const n=LESSON_META.findIndex(m=>m[0]==TUT.id),ch=CH_META.find(m=>m[0]==TUT.id),cp=CP_META.findIndex(m=>m[0]==TUT.id);document.getElementById('coachT').textContent=cp>=0?`${cp>=5?'Book II · ':''}Chapter ${ROMAN[cp%5]} · ${CP_META[cp][1]}`:ch?`Challenge · ${ch[1]}`:`Lesson ${n+1} · ${LESSON_META[n][1]}`}
+ const n=LESSON_META.findIndex(m=>m[0]==TUT.id),ch=CH_META.find(m=>m[0]==TUT.id),cp=CP_META.findIndex(m=>m[0]==TUT.id);document.getElementById('coachT').textContent=cp>=0?`${cpKick(cp)} · ${CP_META[cp][1]}`:ch?`Challenge · ${ch[1]}`:`Lesson ${n+1} · ${LESSON_META[n][1]}`}
 async function coachOK(txt){const o=document.getElementById('coachOK');o.textContent='✓ '+(txt||'Well done!');o.classList.add('on');sfx('capture');await sleep(1150)}
 // wait for the player: check() every moment, a hint that changes with what they've done, a nudge if they stall
 async function task(check,hint,ok){const t0=Date.now();let nudged=false;while(TUT&&TUT.alive){if(S&&S.tutorial&&check()){coachHint('');await coachOK(ok);return true}
@@ -11772,7 +11936,23 @@ const CP_META=[
   ["The walls held. Aelith's banners withdraw in shame.",'Behind it all, a single name: the Usurper, who sits on a stolen throne at the heart of the island.']],
  ['cp10','The Last Feud','conquer',95,'Defeat the Usurper by day 95',
   ['The Usurper rules from the heart of the island, behind double walls.','Harald the Wanderer has sworn to stand with {K}. Aelith still hates us.','Make friends where you can. Then end this feud - for good.'],
-  ['The Usurper is gone.','{H} stands where every feud began - and, for the first time, nobody draws a sword.','The End of Book II.']]];
+  ['The Usurper is gone.','{H} stands where every feud began - and, for the first time, nobody draws a sword.','The End of Book II.']],
+ // Book III: The Jade Throne
+ ['cp11','Dragon Sails','survive',22,'Hold your capital for 22 days',
+  ['Peace lasted seven summers.','Then ships with red sails and dragon banners came out of the eastern sea.','General Shen of the Jade Empire landed his riders on our shore - more horses than {K} has ever seen.','Our new spearmen were made for this. Plant them in the riders\' path, and hold the capital.'],
+  ['The riders broke on our spears.','Shen sailed home to the Jade Empress - but he left a garrison in the east, and swore to return.']],
+ ['cp12','The League of Cities','treaty',18,'Sign a treaty with Archon Theron within 18 days - and keep his city alive',
+  ['Along the southern coast stand the free cities of the League.','Their leader, Archon Theron, trusts no crown - not the Empress, and not {K}.','Shen\'s riders are already at his gates.','Win his trust before the League falls. Talk to him - and a gift never hurts.'],
+  ['Theron grips your arm. "The League stands with you," he says.','"But Shen holds the Jade Gate - a fortress no army has ever taken. You will need engines, not courage."']],
+ ['cp13','The Jade Gate','capture',30,'Take the fortress of the Jade Gate within 30 days',
+  ['The Jade Gate guards the only pass to the east, with walls twice as thick as any we have seen.','Our engineers have built two catapults.','Keep them behind the spears, batter down the walls, and take the Gate.'],
+  ['The great walls crumble, and the Jade Gate is ours.','Beyond the pass, the road runs straight to the Jade Throne itself.']],
+ ['cp14','The Jade Throne','conquer',45,'Take the Jade Empress\'s capital within 45 days',
+  ['The Jade Empress waits behind double walls, with the last of her army.','Archon Theron and the League march beside {K}.','Bring the catapults. End the war across the sea.'],
+  ['The Jade Throne is empty, and the Empress has signed the peace.','{H} stands on the shore of the eastern sea - and for the first time, both shores are friends.','The End of Book III.']]];
+const BOOKS=[[0,'Book I','The Iron Crown',''],[5,'Book II','The Broken Oath','bigger islands, allies, winter and betrayal'],[10,'Book III','The Jade Throne','an empire from the east, a league of free cities, and siege engines']];
+const bookOf=n=>{let b=0;BOOKS.forEach((B,i)=>{if(n>=B[0])b=i});return b},chOf=n=>n-BOOKS[bookOf(n)][0],
+ cpFinal=n=>{const b=bookOf(n);return n==(BOOKS[b+1]?BOOKS[b+1][0]:CP_META.length)-1},cpKick=n=>`${bookOf(n)?BOOKS[bookOf(n)][1]+' · ':''}Chapter ${ROMAN[chOf(n)]}`;
 const cpDone=()=>LS.get('cpdone',{});
 function cpFill(s){const k=S&&S.me?S.kingdoms[S.me.idx]:{},h=(typeof PROFILE!='undefined'&&PROFILE.hero)||k.name||'Our leader';return s.replace(/\{K\}/g,k.name||'Our kingdom').replace(/\{H\}/g,h)}
 let CUT=null;
@@ -11790,24 +11970,25 @@ async function cutscene(o){   // o: {kicker, title, lines, cams:[from,to], end}
  voxStop();
  el.classList.remove('on');document.body.classList.remove('cut');await new Promise(r=>setTimeout(r,500));el.style.display='';CUT=null}
 function cpEndText(n,won,reason){const nx=CP_META[n+1];
- if(won)return n==4?'<b style="font-size:17px">👑 THE END of Book I</b><br>You have won The Iron Crown. Book II, <b>The Broken Oath</b>, is waiting in the Story menu.':n==9?'<b style="font-size:17px">👑 THE END</b><br>You have finished The Broken Oath. Thank you for playing!':`<b style="font-size:17px">🏆 Chapter ${ROMAN[n%5]} won!</b><br>Next: <b>${nx[1]}</b>.`;
- return `<b style="font-size:17px">Defeat</b><br>${reason=='time'?'We ran out of days.':reason=='ally lost'?'Queen Aelith has fallen - there is nobody left to make peace with.':reason=='fallen'?'Our kingdom has fallen.':'Our capital has fallen.'} The story isn't over - try again.`}
+ if(won){if(!cpFinal(n))return `<b style="font-size:17px">🏆 Chapter ${ROMAN[chOf(n)]} won!</b><br>Next: <b>${nx[1]}</b>.`;const b=bookOf(n),B=BOOKS[b],NB=BOOKS[b+1];
+  return NB?`<b style="font-size:17px">👑 THE END of ${B[1]}</b><br>You have won ${B[2]}. ${NB[1]}, <b>${NB[2]}</b>, is waiting in the Story menu.`:`<b style="font-size:17px">👑 THE END</b><br>You have finished ${B[2]}. Thank you for playing!`}
+ return `<b style="font-size:17px">Defeat</b><br>${reason=='time'?'We ran out of days.':reason=='ally lost'?`${esc((S.kingdoms[2]||{}).name||'Our ally')} has fallen - there is nobody left to make peace with.`:reason=='fallen'?'Our kingdom has fallen.':'Our capital has fallen.'} The story isn't over - try again.`}
 function cpSteps(id){const n=CP_META.findIndex(m=>m[0]==id),M=CP_META[n];return{steps:[
   async T=>{const N=S.N||12,h=TC('home'),f=TC('far')||{x:N-2,y:N/2};
-   await cutscene({kicker:`${n>=5?'Book II · ':''}Chapter ${ROMAN[n%5]}`,title:M[1],lines:M[5],cams:[{tx:N/2,tz:N/2,dist:22,pitch:.95,yaw:.2},{tx:(h.x+f.x)/2+.5,tz:(h.y+f.y)/2+.5,dist:11,pitch:.5,yaw:.75}]});
-   camAt(h.x+.5,h.y+.5,10,.9);await coachSay(`<b style="font-size:16px">👑 ${M[1]}</b><br><b>Goal:</b> ${M[4]}.${M[2]=='survive'?'':' <span class="muted">Lose your capital and the chapter is lost.</span>'}${M[2]=='treaty'?'<br><span class="muted">Open <b>🕊 Treaties</b> and press <b>💬</b> next to Queen Aelith to talk to her. She doesn\'t trust you yet - a gift helps.</span>':''}`,{go:'To battle ▸'})},
+   await cutscene({kicker:cpKick(n),title:M[1],lines:M[5],cams:[{tx:N/2,tz:N/2,dist:22,pitch:.95,yaw:.2},{tx:(h.x+f.x)/2+.5,tz:(h.y+f.y)/2+.5,dist:11,pitch:.5,yaw:.75}]});
+   camAt(h.x+.5,h.y+.5,10,.9);await coachSay(`<b style="font-size:16px">👑 ${M[1]}</b><br><b>Goal:</b> ${M[4]}.${M[2]=='survive'?'':' <span class="muted">Lose your capital and the chapter is lost.</span>'}${M[2]=='treaty'?'<br><span class="muted">Open <b>🕊 Treaties</b> and press <b>💬</b> next to '+esc((S.kingdoms[2]||{}).name||'them')+' to talk to them. They don\'t trust you yet - a gift helps.</span>':''}`,{go:'To battle ▸'})},
   async T=>{const left=()=>Math.max(0,M[3]-S.day);coachSay(`<b>Goal:</b> ${M[4]}.`);
    await task(()=>S.over,()=>S.over?'':`📅 Day ${S.day} of ${M[3]} - <b>${left()}</b> day${left()==1?'':'s'} left.`,'')},
   async T=>{const won=S.winner===S.me.idx;T.alive=false;TUT.rings=[];document.getElementById('coachD').innerHTML='';
    if(won){const D=cpDone();D[id]=1;LS.set('cpdone',D);sfx('victory');const N=S.N||12,h=TC('home')||{x:N/2,y:N/2};
-    const fin=n==4||n==9;
-    await cutscene({kicker:fin?'Epilogue':'Victory',title:n==4?'The Iron Crown':n==9?'The Broken Oath':'',lines:M[6],cams:[{tx:h.x+.5,tz:h.y+.5,dist:8,pitch:.4,yaw:cam.yaw},{tx:N/2,tz:N/2,dist:20,pitch:1.0,yaw:cam.yaw+.6}]});
-    if(n==4)achGive('crown');if(n==9)achGive('oath');const nx=CP_META[n+1];
+    const fin=cpFinal(n);
+    await cutscene({kicker:fin?'Epilogue':'Victory',title:fin?BOOKS[bookOf(n)][2]:'',lines:M[6],cams:[{tx:h.x+.5,tz:h.y+.5,dist:8,pitch:.4,yaw:cam.yaw},{tx:N/2,tz:N/2,dist:20,pitch:1.0,yaw:cam.yaw+.6}]});
+    if(fin)achGive(['crown','oath','jade'][bookOf(n)]);const nx=CP_META[n+1];
     coachSay(cpEndText(n,true),{go:fin?'Back to the menu':'Next chapter ▸',alt:'Story',altFn:()=>tutQuit(true,'story')}).then(()=>{if(!fin)tutStart(nx[0]);else tutQuit(true,'story')})}
    else{sfx('defeat');coachSay(cpEndText(n,false,S.win_reason),{go:'Try again ↻',alt:'Story',altFn:()=>tutQuit(true,'story')}).then(()=>tutStart(id))}}]}}
 function storyHTML(){const D=cpDone();let open=true;
- return `<h2>The Iron Crown</h2><p class="lead">A story told in two books of five chapters. Each battle is on its own island with one goal and a day limit, and the story is told in cutscenes between them. Your own civilization, hero and colours carry through the whole tale.</p>
- ${CP_META.map((m,i)=>{if(i==0||i==5)open=true;const can=open;open=open&&!!D[m[0]];const hd=i==0?'<h4 style="margin-top:4px">Book I · The Iron Crown</h4>':i==5?'<h4 style="margin-top:14px">Book II · The Broken Oath <span class="muted" style="text-transform:none;letter-spacing:0">- bigger islands, allies, winter and betrayal</span></h4>':'';return hd+(()=>{return `<button class="chcard ${D[m[0]]?'done':''}" ${can?`onclick="tutStart('${m[0]}')"`:'disabled style="opacity:.45"'}><span class="ci">${D[m[0]]?'✓':can?ROMAN[i%5]:'🔒'}</span><span><b>Chapter ${ROMAN[i%5]} · ${esc(m[1])}</b><small>${esc(m[4])}</small></span><span class="lt">${m[2]=='survive'?'Hold '+cpLen(m)+' days':cpLen(m)+' days'}</span></button>`})()}).join('')}`}
+ return `<h2>The Iron Crown</h2><p class="lead">A story told in three books. Each battle is on its own island with one goal and a day limit, and the story is told in cutscenes between them. Your own civilization, hero and colours carry through the whole tale.</p>
+ ${CP_META.map((m,i)=>{const B=BOOKS.find(b=>b[0]==i);if(B)open=true;const can=open;open=open&&!!D[m[0]];const hd=B?`<h4 style="margin-top:${i?14:4}px">${B[1]} · ${B[2]}${B[3]?` <span class="muted" style="text-transform:none;letter-spacing:0">- ${B[3]}</span>`:''}</h4>`:'';return hd+(()=>{return `<button class="chcard ${D[m[0]]?'done':''}" ${can?`onclick="tutStart('${m[0]}')"`:'disabled style="opacity:.45"'}><span class="ci">${D[m[0]]?'✓':can?ROMAN[chOf(i)]:'🔒'}</span><span><b>Chapter ${ROMAN[chOf(i)]} · ${esc(m[1])}</b><small>${esc(m[4])}</small></span><span class="lt">${m[2]=='survive'?'Hold '+cpLen(m)+' days':cpLen(m)+' days'}</span></button>`})()}).join('')}`}
 const CP_START={cp7:24,cp9:10,cp10:50};const cpLen=m=>m[3]-(CP_START[m[0]]||0);   // Book II chapters can start part-way through a year
 function chSteps(id){const M=CH_META.find(m=>m[0]==id);return{steps:[
   async T=>{const c=TC('home');camTo(6,6,15,1.0);
@@ -11852,6 +12033,7 @@ const ACH=[
  ['challenger','🏅','Champion','Win every challenge.'],
  ['crown','👑','The Iron Crown','Finish Book I of the story.'],
  ['oath','📜','The Broken Oath','Finish Book II of the story.'],
+ ['jade','🐉','The Jade Throne','Finish Book III of the story.'],
  ['cartographer','✏','Cartographer','Save a map you drew in the map editor.'],
  ['own_terms','🗺','On my own terms','Win a game on a map you made.'],
  ['historian','🎬','Historian','Watch a replay all the way to the end.'],

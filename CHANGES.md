@@ -3,6 +3,13 @@
 The newest section is shown in the game's update notice and on the downloads page. Keep lines short and written for players.
 
 ## Latest
+- 📖 Story Book III, The Jade Throne: four new chapters against an empire from across the eastern sea, fully narrated
+- Two new civilizations: the Greeks (Leonidas, with Hoplites) and the Chinese (Wu Zetian, with Repeater Crossbowmen)
+- New Spearman: x1.6 against horsemen, knights and every other mounted troop
+- New Catapult (research Engineering): smashes walls, towers and camps from 3 tiles away
+- Bots train spearmen against cavalry and bring catapults to sieges
+
+## 29 November 2026
 - Bug fixes from a full test pass:
   - Exit game during a lesson or story chapter no longer replaces your saved game with the lesson island
   - Reloading the page mid-lesson now brings back your own game, instead of leaving you on the lesson map
