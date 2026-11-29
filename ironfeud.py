@@ -11316,7 +11316,7 @@ const VO_PACK=/*VO*/null;
 const VO_INDEX=new Set(/*VOIDX*/[]);   // every recorded lesson and story line (GitHub's build fills this in); the MP3s live on the website
 const voText=h=>{const d=document.createElement('div');d.innerHTML=String(h).replace(/<(br|\/div|\/p|\/li|\/h\d)[^>]*>/gi,' ');return d.textContent.replace(/\s+/g,' ').trim()};
 const voHash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)};
-const voBase=()=>window.Capacitor||(window.IF_WEB&&/^https?:/.test(location.protocol))?'voice/':((REAL||S||{}).site||'')+'voice/';
+const voBase=()=>window.Capacitor||/\.github\.io$/.test(location.hostname)?'voice/':((REAL||S||{}).site||'')+'voice/';   // the app and the website carry the clips; everything else fetches them from the website
 const VO_CLIP={};
 async function voFetch(id){if(VO_CLIP[id])return VO_CLIP[id];if(!AU.ctx)auInit();if(!AU.ctx)return null;
  const p=fetch(voBase()+id+'.mp3').then(r=>r.ok?r.arrayBuffer():null).then(b=>b?AU.ctx.decodeAudioData(b):null).catch(()=>null);VO_CLIP[id]=p;const b=await p;if(!b)delete VO_CLIP[id];return b}
