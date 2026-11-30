@@ -16,8 +16,8 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Stamp the build number
         run: python stamp.py
@@ -27,7 +27,7 @@ jobs:
       - shell: pwsh
         run: |
           foreach ($f in 'ironfeud_config.json','README.md','.env.example','IronFeud.html') { if (Test-Path $f) { Copy-Item $f dist/IronFeud/ } }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: IronFeud-Windows, path: dist/IronFeud }
 
   mac:
@@ -38,8 +38,8 @@ jobs:
           - { runner: macos-15-intel, arch: Intel }   # older Intel Macs
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Stamp the build number
         run: python stamp.py
@@ -50,7 +50,7 @@ jobs:
           mkdir out
           ditto -c -k --keepParent "dist/Iron Feud.app" "out/Iron Feud.app.zip"
           cp README.md out/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: "IronFeud-Mac-${{ matrix.arch }}", path: out }
 
   # The web version: one page that runs in any browser. Always saved as the "IronFeud-Website" download
@@ -59,8 +59,8 @@ jobs:
   website:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Stamp the build number
         run: python stamp.py
@@ -68,22 +68,22 @@ jobs:
       - run: |
           python build_web.py --site site && python build_web.py site/IronFeud.html
           if [ -d voice/clips ]; then mkdir -p site/voice && cp voice/clips/*.mp3 site/voice/; fi   # the narration for lessons and story
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: IronFeud-Website, path: site }
 
   android:
     runs-on: ubuntu-latest
     continue-on-error: true          # an Android hiccup never stops the Windows, Mac and website builds
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Stamp the build number
         run: python stamp.py
         env: { BUILD_NUMBER: "${{ github.run_number }}", SITE_URL: "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: "22" }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - name: Build the web game the app wraps
         run: |
@@ -155,9 +155,9 @@ jobs:
             ./gradlew assembleDebug --no-daemon
             cp app/build/outputs/apk/debug/app-debug.apk ../../out/IronFeud-Android.apk
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: IronFeud-Android, path: out/IronFeud-Android.apk }
-      - uses: actions/upload-artifact@v4   # for uploading to Google Play by hand; never part of the public release
+      - uses: actions/upload-artifact@v7   # for uploading to Google Play by hand; never part of the public release
         if: hashFiles('out/IronFeud-GooglePlay.aab') != ''
         with: { name: IronFeud-GooglePlay, path: out/IronFeud-GooglePlay.aab }
 
@@ -169,8 +169,8 @@ jobs:
     continue-on-error: true
     permissions: { contents: write }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { path: art }
       - name: Package the downloads
         run: |
@@ -201,17 +201,17 @@ jobs:
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: IronFeud-Website, path: site }
-      - uses: actions/download-artifact@v4   # the Android app goes on the site too: <site>/IronFeud-Android.apk
+      - uses: actions/download-artifact@v8   # the Android app goes on the site too: <site>/IronFeud-Android.apk
         continue-on-error: true
         with: { name: IronFeud-Android, path: site }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { path: src }
       - name: Add the downloads page and version.json
         run: cd src && python3 site_extras.py ../site
         env: { BUILD_NUMBER: "${{ github.run_number }}" }
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: site }
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
