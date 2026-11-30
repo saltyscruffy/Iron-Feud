@@ -127,27 +127,31 @@ jobs:
             fi
           done
       - name: Build the app
-        env: { IF_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}" }
+        env: { IF_KEY_PASSWORD: "${{ secrets.ANDROID_KEY_PASSWORD }}", IF_KEYSTORE: "${{ secrets.ANDROID_KEYSTORE }}" }
         run: |
           cd app/android
           chmod +x gradlew
           mkdir -p ../../out
-          if [ -n "$IF_KEY_PASSWORD" ]; then
-            # signed with Iron Feud's own key (android/ironfeud-release.p12, locked by the ANDROID_KEY_PASSWORD secret),
+          # Iron Feud's signing key lives only in the ANDROID_KEYSTORE secret (base64), never in the repository
+          KS="$RUNNER_TEMP/ironfeud-release.p12"
+          if [ -n "$IF_KEYSTORE" ]; then echo "$IF_KEYSTORE" | base64 -d > "$KS"; fi
+          if [ -n "$IF_KEY_PASSWORD" ] && [ -s "$KS" ]; then
+            # signed with Iron Feud's own key (from the ANDROID_KEYSTORE secret, locked by the ANDROID_KEY_PASSWORD secret),
             # so every new version installs over the old one and keeps the player's saves
             ./gradlew assembleRelease --no-daemon
             BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
             "$BT/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
-            "$BT/apksigner" sign --ks ../../android/ironfeud-release.p12 --ks-key-alias ironfeud --ks-pass env:IF_KEY_PASSWORD --key-pass env:IF_KEY_PASSWORD --out ../../out/IronFeud-Android.apk aligned.apk
+            "$BT/apksigner" sign --ks "$KS" --ks-key-alias ironfeud --ks-pass env:IF_KEY_PASSWORD --key-pass env:IF_KEY_PASSWORD --out ../../out/IronFeud-Android.apk aligned.apk
             "$BT/apksigner" verify --print-certs ../../out/IronFeud-Android.apk | head -3
             # the same app as a bundle for Google Play, signed with the same key (Play uses it as the upload key)
             ./gradlew bundleRelease --no-daemon
             cp app/build/outputs/bundle/release/app-release.aab ../../out/IronFeud-GooglePlay.aab
-            jarsigner -keystore ../../android/ironfeud-release.p12 -storetype PKCS12 -storepass:env IF_KEY_PASSWORD -keypass:env IF_KEY_PASSWORD \
+            jarsigner -keystore "$KS" -storetype PKCS12 -storepass:env IF_KEY_PASSWORD -keypass:env IF_KEY_PASSWORD \
               ../../out/IronFeud-GooglePlay.aab ironfeud
             jarsigner -verify ../../out/IronFeud-GooglePlay.aab | tail -1
+            rm -f "$KS"
           else
-            echo "::warning::ANDROID_KEY_PASSWORD isn't set, so this is a test build: players may need to uninstall before updating."
+            echo "::warning::ANDROID_KEYSTORE or ANDROID_KEY_PASSWORD isn't set, so this is a test build: players may need to uninstall before updating."
             ./gradlew assembleDebug --no-daemon
             cp app/build/outputs/apk/debug/app-debug.apk ../../out/IronFeud-Android.apk
           fi

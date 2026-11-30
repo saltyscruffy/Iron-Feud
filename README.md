@@ -20,7 +20,7 @@ You watch the game in 3D in your browser. You can rotate, zoom and hover over th
 2. Sign up free at **render.com** using your GitHub account.
 3. Choose **New → Blueprint**, pick your repository and press **Apply**. Render reads `render.yaml` and makes a free web service called *ironfeud-relay*.
    * If Blueprint doesn't show your repo, choose **New → Web Service** instead and pick the repository. Set **Build Command** to `python --version`, **Start Command** to `python relay.py`, and **Instance Type** to **Free**.
-   * Render asks for **FEEDBACK_TOKEN**. This lets testers' feedback and crash reports arrive as issues on your repository. To make one, on GitHub click your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+   * Render asks for **FEEDBACK_REPO** and **FEEDBACK_TOKEN**. These let testers' feedback and crash reports arrive as issues in a **private** repository of yours (use the league repo, e.g. `you/Iron-Feud-League`), so nobody else can read them. To make one, on GitHub click your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
      * **Name**: Iron Feud feedback. **Expiration**: 1 year.
      * **Repository access**: *Only select repositories* → your Iron Feud repository.
      * **Permissions → Repository permissions → Issues**: *Read and write*. Leave everything else as it is.

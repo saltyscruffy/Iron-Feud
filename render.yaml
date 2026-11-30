@@ -14,9 +14,9 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
-      - key: FEEDBACK_REPO          # where feedback and crash reports are filed as issues
-        value: saltyscruffy/Iron-Feud
-      - key: FEEDBACK_TOKEN         # a fine-grained GitHub token (Issues: read and write, this repo only). Render asks for it.
+      - key: FEEDBACK_REPO          # a PRIVATE repo where feedback and crash reports are filed as issues, so only you can read them,
+        sync: false                 # e.g. the league repo: saltyscruffy/Iron-Feud-League
+      - key: FEEDBACK_TOKEN         # a fine-grained GitHub token (Issues: read and write, that repo only). Render asks for it.
         sync: false
       - key: LEAGUE_REPO            # a PRIVATE repo that keeps the friends league and play-by-turns games, e.g. saltyscruffy/Iron-Feud-League
         sync: false

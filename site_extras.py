@@ -90,8 +90,8 @@ This page lists everything the game ever sends anywhere, and why.</p>
 <ul><li>Your games, settings, progress, achievements and lesson and story progress are saved on your own device (in the app or browser storage, or in the game's folder on a computer). They are never uploaded.</li>
 <li>If you play in the friends league, the game makes a random league ID and keeps it on your device. It is not linked to your name, phone or any account.</li></ul>
 <h2>What is sent, only when you choose to</h2>
-<ul><li><b>Feedback and crash reports.</b> When you press <i>Send it</i> or <i>Send crash report</i>, your message, the name you typed (if any), the game version, your type of device and, if you leave it ticked, technical details about the game in progress are sent through the Iron Feud relay and filed as an issue on the game's
-<a href="https://github.com/{html.escape(repo)}/issues">public GitHub page</a>, where anyone can read them. Don't put anything private in feedback.</li>
+<ul><li><b>Feedback and crash reports.</b> When you press <i>Send it</i> or <i>Send crash report</i>, your message, the name you typed (if any), the game version, your type of device and, if you leave it ticked, technical details about the game in progress are sent through the Iron Feud relay and kept in the developer's
+private GitHub storage, where only the developer can read them. They are used only to fix problems and improve the game.</li>
 <li><b>Online games.</b> When you join or host an online game, your moves and the game's state pass through the Iron Feud relay between the players' devices. The relay does not keep them, and forgets a room a minute after it closes.</li>
 <li><b>Friends league.</b> If you play a ranked online game, the relay keeps the league name you chose, your random league ID, your rating and wins and losses, and a short list of recent results (who won, on which day). The league table - names and ratings only - can be seen by anyone who plays.</li>
 <li><b>AI rivals (computer version only).</b> If you add your own AI provider key, the game sends the state of the game to the provider you chose so it can play a rival kingdom. That provider's own privacy policy applies. Your key is kept only on your computer.</li></ul>
@@ -102,7 +102,7 @@ This page lists everything the game ever sends anywhere, and why.</p>
 <h2>Children</h2>
 <p>Iron Feud is not made for children under 13. Online games include chat with the other players.</p>
 <h2>Deleting your data</h2>
-<p>Uninstalling the app (or clearing the site's data in your browser) deletes everything stored on your device. To remove feedback you sent, or your entry in the friends league, ask through <i>Send feedback</i> in the game or on the <a href="https://github.com/{html.escape(repo)}/issues">GitHub page</a>, and it will be deleted.</p>
+<p>Uninstalling the app (or clearing the site's data in your browser) deletes everything stored on your device. To remove feedback you sent, or your entry in the friends league, ask through <i>Send feedback</i> in the game, and it will be deleted.</p>
 <h2>Contact</h2>
 <p>Use <i>Send feedback</i> in the game's menu, or open an issue on <a href="https://github.com/{html.escape(repo)}">GitHub</a>.</p>
 <p><a href="downloads.html">← Download Iron Feud</a></p></main></html>"""

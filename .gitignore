@@ -1,0 +1,5 @@
+
+# signing keys never go in the repository (the build reads it from the ANDROID_KEYSTORE secret)
+*.p12
+*.jks
+*.keystore
