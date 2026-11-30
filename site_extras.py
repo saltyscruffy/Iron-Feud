@@ -36,6 +36,11 @@ cards = [
     card("🌐", "Play in your browser", "Any computer, tablet or phone", "./", "▶ Play now",
          "Nothing to install. The first visit downloads about 10&nbsp;MB, then it starts quickly and works offline. "
          "On iPhone or iPad: <b>Share → Add to Home Screen</b> for an app icon."),
+    card("📱", "iPhone and iPad", "iOS 16 and newer, in Safari", "./", "▶ Open in Safari",
+         "There's no App Store version yet, so iPhone players use the web version. Open this page in <b>Safari</b>, "
+         "tap <b>Open in Safari</b>, then tap <b>Share</b> (the square with the arrow) → <b>Add to Home Screen</b> → <b>Add</b>. "
+         "Iron Feud then opens from its own icon, full screen like an app, and keeps your saves. "
+         "Always start it from that icon so your saves stay in one place."),
 ]
 if apk:
     cards.append(card("🤖", "Android", "Phones and tablets", "IronFeud-Android.apk", "⬇ Download the app",
