@@ -8815,6 +8815,9 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
 .cqmap .cqr:hover circle{filter:brightness(1.2)}.cqside{flex:0 1 270px;min-width:240px}.cqbox{background:rgba(255,255,255,.05);border:1px solid #2a3340;border-radius:10px;padding:10px 12px;margin-bottom:6px}
 .cqbox.cqdef{border-color:#f87171;background:rgba(248,113,113,.08)}.cqk{font-size:13px;margin:3px 0}.cqk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.cqk.dead{opacity:.45}
 .cqv{font-size:13px;margin:3px 0}.cqlog div{font-size:12px;color:#aab2bf;margin:3px 0}
+.pbtg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid #2a3340;border-radius:9px;margin:5px 0}.pbtg.t{border-color:#e8c547;background:rgba(232,197,71,.08)}
+.pbtnew{margin-top:8px;padding:8px 10px;border:1px solid #2a3340;border-radius:9px}.pbtnew summary{cursor:pointer;font-weight:600}.pbtnew label{display:block;margin:6px 0}.pbtnew input,.pbtnew select{width:100%;box-sizing:border-box}
+.mbtn .ic[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;margin:-14px 0 0 12px;background:#e8c547;color:#111;border-radius:9px;font-size:11px;font-weight:800;padding:0 5px}
 </style></head><body>
 <div id="left"><canvas id="c"></canvas><div id="topbar"></div>
 <div id="mapctl"><div class="row2"><button onclick="nextCity(-1)" title="Previous city">◀ 🏠</button><button onclick="nextCity(1)" title="Next city (C)">🏠 ▶</button></div>
@@ -8978,8 +8981,9 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
 "use strict";
 // ---------------------------------------------------------------- online: opened through the relay at /r/ROOM/, every call goes to that room
 if(window.Capacitor)document.documentElement.classList.add('capapp');   // the Android app: keep clear of the status and gesture bars
-const RELAY=(location.pathname.match(/^\/r\/([A-Z0-9]{4,8})\//)||[])[1]||'';
-if(RELAY){const P='/r/'+RELAY,f0=window.fetch.bind(window);window.fetch=(u,o)=>f0(typeof u=='string'&&u[0]=='/'&&!u.startsWith(P+'/')?P+u:u,o)}
+const PBT=(location.pathname.match(/^\/p\/([a-z0-9]{10})\//)||[])[1]||'';   // a play-by-turns game, run by the relay itself
+const RELAY=(location.pathname.match(/^\/r\/([A-Z0-9]{4,8})\//)||[])[1]||PBT;
+if(RELAY){const P=(PBT?'/p/':'/r/')+RELAY,f0=window.fetch.bind(window);window.fetch=(u,o)=>f0(typeof u=='string'&&u[0]=='/'&&!u.startsWith(P+'/')?P+u:u,o)}
 const GUEST=()=>!!(REAL||S)&&(REAL||S).host===false;   // a friend's device: plays their own kingdom, the host runs the game
 // ---------------------------------------------------------------- state polling
 let S=null, mapKey=null;
@@ -11016,7 +11020,7 @@ function renderPlay(force){const me=S.me;if(!me)return;
    onclick="if(confirm('Declare independence? You will be at war with the empire. Other vassals will pick a side by their loyalty.'))act({declare:'independence'})">⚔ Declare independence</button>${me.declare_block?`<span class="muted"> ${esc(me.declare_block)}</span>`:''}</div>`;
  if(S.over)h+=`<div class="hint">The war is over.</div>`;
  else if(!k.alive)h+=`<div class="hint">Your kingdom has fallen. You can keep watching.</div>`;
- else if(!me.my_turn){const ws=(S.seats||[]).find(s2=>s2.idx===S.waiting_for);h+=`<div class="muted" style="margin-top:6px">⏳ ${ws?`Waiting for <b style="color:${ws.color}">${esc(ws.player||ws.name)}</b> (${esc(ws.name)})`:'Waiting for the other kingdoms…'} (day ${S.day})${S.paused?' - press Play to continue':''}</div>`}
+ else if(!me.my_turn){const ws=(S.seats||[]).find(s2=>s2.idx===S.waiting_for);h+=`<div class="muted" style="margin-top:6px">⏳ ${ws?`Waiting for <b style="color:${ws.color}">${esc(ws.player||ws.name)}</b> (${esc(ws.name)})`:'Waiting for the other kingdoms…'} (day ${S.day})${S.paused?' - press Play to continue':''}</div>${PBT?pbtNotifyHTML():''}`}
  else h+=`<div class="hint">▶ Your turn - day ${S.day}</div><div class="btns"><button onclick="nextUnit()">Next Ironling</button><button class="endt" onclick="endTurn()">End turn ⏎</button></div>`;
  if(sel&&sel.kind=='unit'&&me.units[sel.id]&&me.units[sel.id].aboard!=null){const inf=me.units[sel.id],sh=S.units.find(q=>q.id==inf.aboard),c=sh&&(sh.cargo||[]).find(q=>q.id==sel.id);
   if(sh&&c){h+=`<div class="sel">${esc(c.name||uname(c.type))} <span class="muted">#${c.id} · ${uname(c.type)}</span>${c.rank?' '+'⭐'.repeat(c.rank):''} · hp ${c.hp}/${c.maxhp}
@@ -11170,7 +11174,9 @@ async function saveSettings(){readK();const cfg=JSON.parse(JSON.stringify(CFG));
 // ---------------------------------------------------------------- player options and profile (kept in this browser)
 const LS={get(k,d){try{const v=localStorage.getItem('ironfeud.'+k);return v?Object.assign({},d,JSON.parse(v)):Object.assign({},d)}catch(e){return Object.assign({},d)}},
  set(k,v){try{localStorage.setItem('ironfeud.'+k,JSON.stringify(v))}catch(e){}}};
-Object.assign(MP,LS.get('mp',{tok:'',name:'',chatSeen:0}));const mpSave=()=>LS.set('mp',{tok:MP.tok,name:MP.name,chatSeen:MP.chatSeen});
+Object.assign(MP,LS.get('mp',{tok:'',name:'',chatSeen:0}));const mpSave=()=>LS.set('mp',{tok:PBT?LS.get('mp',{tok:''}).tok:MP.tok,name:MP.name,chatSeen:MP.chatSeen});
+if(PBT){const t=new URLSearchParams(location.search).get('tok')||'';MP.tok=t||LS.get('pbt_'+PBT,{tok:''}).tok||'';if(t){LS.set('pbt_'+PBT,{tok:t});try{history.replaceState(null,'',location.pathname)}catch(e){}}
+ try{caches.open('ironfeud').then(c=>c.put('/__ironfeud_last',new Response(location.origin+location.pathname)))}catch(e){}}
 const OPT=LS.get('opts',{master:80,music:45,fx:80,mute:false,res:'high',names:true,hp:'always',water:true,menubg:true,confirmEnd:true,turnSound:true,speed:0.6});
 if(OPT.daynight===undefined)OPT.daynight=true;if(OPT.voice===undefined)OPT.voice=true;if(OPT.mini===false)document.body.classList.add('nomini');if(OPT.amb===undefined)OPT.amb=60;if(OPT.touch1===undefined)OPT.touch1='pan';if(OPT.areas===undefined)OPT.areas='selected';if(OPT.weather===undefined)OPT.weather=true;if(OPT.cb===undefined)OPT.cb=false;
 const PROFILE=LS.get('profile',{civ:'romans',people:'',hero:'',capital:'',color:''});
@@ -12117,17 +12123,64 @@ function olGuide(open){const step=(n,t,d)=>`<li><b>${t}</b><span>${d}</span></li
   <div class="olc"><div><h4>🏠 Hosting${window.IF_WEB?' <small>(needs the Windows or Mac version)</small>':''}</h4><ol>${host.join('')}</ol></div>
   <div><h4>🎟 Joining</h4><ol>${join.join('')}</ol></div></div>
   <div class="muted">Link says the game "isn't open any more"? Ask your host for a new one. If nobody has played for a while, the first join can take up to a minute.</div></details>`}
+// ---- play-by-turns games: run by the relay, everyone takes their turn whenever suits them
+async function pbtNotify(){try{if(!('serviceWorker' in navigator)||!('PushManager' in window))return toast("This browser can't show notifications.");
+ const perm=await Notification.requestPermission();if(perm!='granted')return toast('Notifications are turned off for this site.');
+ const reg=await navigator.serviceWorker.register(location.origin+'/sw.js');await navigator.serviceWorker.ready;
+ const key=(await(await fetch(location.origin+'/pbt/vapid')).json()).key;const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'=='.slice(0,(4-key.length%4)%4)),c=>c.charCodeAt(0));
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+ const d=await(await fetch(location.origin+'/pbt/sub/'+PBT,{method:'POST',body:JSON.stringify({token:MP.tok,subscription:sub.toJSON()})})).json();
+ if(d.ok){LS.set('pbtn_'+PBT,{on:1});toast("🔔 You'll get a notification when it's your turn",true);renderPlay&&renderPlay(true)}else toast(d.error||'Could not turn notifications on')}catch(e){toast('Could not turn notifications on: '+e.message)}}
+function pbtNotifyHTML(){if(!('Notification' in window))return '';const on=Notification.permission=='granted'&&LS.get('pbtn_'+PBT,{on:0}).on;
+ return `<div style="margin-top:6px">${on?'<span class="muted">🔔 You\'ll get a notification when it\'s your turn.</span>':'<button class="alt" onclick="pbtNotify()">🔔 Notify me when it\'s my turn</button>'} <a class="muted" href="/pbt/" style="margin-left:6px">All my games</a></div>`}
+let PBTL=null;
+async function pbtList(){const b=leagueBase(),el=document.getElementById('pbtlist');if(!el)return;if(!b){el.innerHTML='<div class="muted">Set a relay address under Online play first.</div>';return}
+ try{const d=await(await fetch(b+'/pbt/mine?pid='+leagueId())).json();PBTL=d.games;
+  el.innerHTML=(d.games.length?d.games.map(g=>`<div class="pbtg ${g.your_turn?'t':''}"><div><b>${esc(g.title)}</b> <span class="muted">· code ${esc(g.code)}</span><div class="muted">Day ${g.day} · ${esc(g.players.join(', '))} · ${g.over?'finished':g.your_turn?'<b style="color:#e8c547">your turn!</b>':'waiting for '+esc(g.waiting_for||'…')}</div></div>
+   <button class="${g.your_turn?'go':'alt'}" onclick="pbtOpen('${g.id}')">${g.your_turn?'Play':'Open'}</button></div>`).join(''):'<div class="muted">No games yet.</div>')+(d.saved?'':'<div class="muted" style="margin-top:4px">⚠ This relay keeps games in memory only, so they vanish if it restarts.</div>');
+  const n=d.games.filter(g=>g.your_turn).length,bt=document.querySelector('.mbtn[data-p="friends"] .ic');if(bt)bt.dataset.n=n||''}
+ catch(e){el.innerHTML='<div class="muted">Couldn\'t reach the relay.</div>'}}
+function pbtOpen(id){window.open(leagueBase()+'/pbt/open?id='+id+'&pid='+leagueId(),'_blank')}
+async function pbtCreate(){const v=id=>(document.getElementById(id)||{}).value,P=prof(),msg=document.getElementById('pbtmsg');
+ if(!(MP.name||'').trim())return msg.innerHTML='<span class="bad">Type your name at the top first.</span>';msg.textContent='Setting up the game…';
+ try{const d=await(await fetch(leagueBase()+'/pbt/new',{method:'POST',body:JSON.stringify({pid:leagueId(),name:MP.name,title:v('pbttitle'),civ:P.civ,color:P.color,humans:+v('pbthum'),bots:+v('pbtbots'),
+  world:v('pbtworld'),size:v('pbtsize'),difficulty:v('pbtdiff'),turn_hours:+v('pbthours'),discord:(v('pbthook')||'').trim()})})).json();
+  if(!d.ok)return msg.innerHTML='<span class="bad">'+esc(d.error||'Could not start it')+'</span>';
+  const join=leagueBase()+'/pbt/join?code='+d.code;msg.innerHTML=`Game ready! Send your friends the code <b style="font-size:17px;letter-spacing:2px">${d.code}</b> or this link: <code>${esc(join)}</code> <button class="alt" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(join)}');toast('Link copied',true)">Copy</button>`;
+  pbtList();window.open(leagueBase()+'/p/'+d.id+'/?tok='+d.token,'_blank')}catch(e){msg.innerHTML='<span class="bad">Couldn\'t reach the relay.</span>'}}
+async function pbtJoin(){const code=((document.getElementById('pbtcode')||{}).value||'').trim().toUpperCase(),msg=document.getElementById('pbtmsg');
+ if(!(MP.name||'').trim())return msg.innerHTML='<span class="bad">Type your name at the top first.</span>';
+ try{const d=await(await fetch(leagueBase()+'/pbt/join',{method:'POST',body:JSON.stringify({code,pid:leagueId(),name:MP.name})})).json();
+  if(!d.ok)return msg.innerHTML='<span class="bad">'+esc(d.error||'Could not join')+'</span>';msg.textContent='Joined!';pbtList();window.open(leagueBase()+'/p/'+d.id+'/?tok='+d.token,'_blank')}catch(e){msg.innerHTML='<span class="bad">Couldn\'t reach the relay.</span>'}}
+function pbtHTML(){if(PBT)return `<h3 style="margin-top:14px">⏳ Play-by-turns</h3><div class="muted">This game is kept on the relay: take your turn whenever suits you. <a href="/pbt/">All my games</a></div>`;
+ setTimeout(pbtList,50);
+ return `<h3 style="margin-top:14px">⏳ Play-by-turns games</h3><div class="muted">Games that live on the relay: everyone takes their turn whenever suits them - over a lunch break, or over a week. Nobody's PC has to stay on, and you can be told when it's your go.</div>
+ <div id="pbtlist" style="margin:6px 0"><div class="muted">Loading your games…</div></div>
+ <details class="pbtnew"><summary>➕ Start a new play-by-turns game</summary>
+  <label>Name of the game <input id="pbttitle" maxlength="40" placeholder="e.g. The Friday Feud"></label>
+  <div class="mrow"><label>People <select id="pbthum">${[2,3,4,5,6].map(n=>`<option ${n==2?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Computer rivals <select id="pbtbots">${[0,1,2,3,4].map(n=>`<option ${n==1?'selected':''}>${n}</option>`).join('')}</select></label></div>
+  <div class="mrow"><label>World <select id="pbtworld">${WORLDS.filter(w=>w[0]!='custom').map(w=>`<option value="${w[0]}">${w[1]}</option>`).join('')}</select></label>
+   <label>Map <select id="pbtsize"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label></div>
+  <div class="mrow"><label>Rivals <select id="pbtdiff"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="brutal">Brutal</option></select></label>
+   <label>Turn time limit <select id="pbthours"><option value="0">None</option><option value="24">24 hours</option><option value="48" selected>48 hours</option><option value="72">72 hours</option></select></label></div>
+  <label>Discord channel (optional) <input id="pbthook" placeholder="Webhook link: Server settings → Integrations → Webhooks"></label>
+  <div class="muted" style="margin:-4px 0 8px">Paste a Discord webhook and the game posts "it's Sam's turn" there.</div>
+  <button class="go" onclick="pbtCreate()">⏳ Start the game</button></details>
+ <div class="mrow" style="margin-top:8px;align-items:flex-end"><label style="flex:1">Join with a code <input id="pbtcode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:2px"></label><button class="alt" onclick="pbtJoin()">Join</button></div>
+ <div id="pbtmsg" class="muted" style="margin-top:6px"></div>`}
 function friendsHTML(){const inv=S&&S.invite;
  if(window.IF_WEB)return `<h2>Play with friends</h2><p class="lead">You're playing the <b>web version</b>, which runs entirely inside this page, so friends on other devices can't join it.</p>
   <div class="muted">You can still play together on <b>this</b> device: start a new game with two or more kingdoms set to <b>Human</b> and pass the device between turns.<br><br>
-  To play on separate phones and PCs, use the desktop version (<b>IronFeud.exe</b> on Windows, <b>Iron Feud.app</b> on a Mac): one person runs it, and everyone else just opens the invite link in their browser.</div>${olGuide(true)}`;
+  To play on separate phones and PCs, use the desktop version (<b>IronFeud.exe</b> on Windows, <b>Iron Feud.app</b> on a Mac): one person runs it, and everyone else just opens the invite link in their browser.</div>
+  <div class="setting" style="margin-top:10px"><label>Your name <input id="mpname" maxlength="20" value="${esc(MP.name||'')}" placeholder="e.g. Sam" onchange="MP.name=this.value;mpSave()"></label></div>${pbtHTML()}${olGuide(true)}`;
  return `<h2>Play with friends</h2><p class="lead">Everyone plays in their own browser, on their own phone, tablet or PC. Each person takes one kingdom; you only ever see your own kingdom's view.</p>
  <div class="setting"><label>Your name <input id="mpname" maxlength="20" value="${esc(MP.name||'')}" placeholder="e.g. Sam" onchange="MP.name=this.value;mpSave()"></label></div>
  <h3>Kingdoms played by people</h3>${seatsHTML()}
  <h3 style="margin-top:14px">${RELAY||GUEST()?'Invite link':'📶 On the same Wi-Fi'}</h3>${inv?`<div class="invite"><code id="invl">${esc(inv)}</code><button onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(inv)}');toast('Invite link copied',true)">Copy</button></div>
   <div class="muted">${RELAY?'Your host shared this link. Anyone with it can join, so keep it to your friends.':'Friends on the same Wi-Fi open this link. It includes the access code, so keep it to your friends.'}</div>`:
   `<div class="muted">For phones and tablets in the same house: tick <b>Let phones and tablets join</b> in Settings (or start with <code>--lan</code>) and a Wi-Fi link appears here.</div>`}
- ${onlineHTML()}
+ ${onlineHTML()}${pbtHTML()}
  <h3 style="margin-top:14px">🏆 Friends league</h3><div class="muted">Ranked online games change everyone's rating: beat a stronger player and you climb further. Your name above is your league name.</div>
  <div id="leaguebox"></div><button style="margin-top:6px" onclick="leagueShow()">Show the league table</button>
  ${GUEST()?'':`<h3 style="margin-top:14px">Turn timer</h3>`}${GUEST()?'':`<div class="muted">${S&&S.rules&&S.rules.turn_timer?`Each person has <b>${S.rules.turn_timer} seconds</b> a turn.`:'No time limit.'} Change it in <b>Settings → Turn timer</b> before starting a game.</div>`}`}

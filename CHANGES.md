@@ -3,6 +3,7 @@
 The newest section is shown in the game's update notice and on the downloads page. Keep lines short and written for players.
 
 ## Latest
+- ⏳ Play-by-turns games: start a game in Play with friends and everyone takes their turn whenever suits them - nobody's PC has to stay on. Friends join with a code from any browser, get a notification when it's their go, and your Discord channel can be told too
 - 🗺 New Conquest mode: take a world of islands one battle at a time against four rival kingdoms. Your best Ironlings march on to the next battle with their ranks, names and relics, and rivals strike back
 - New Brutal difficulty: rivals are richer, smarter and come for you first. Easy rivals are gentler and give beginners room
 - Rival personalities: ⚔ Warmonger, 🏛 Builder, 🤝 Trader, 🗡 Backstabber and ⚖ Balanced - each plays its own way, and you can see who is who in the kingdom list

@@ -29,6 +29,7 @@ Needs: Python 3.8+, nothing else.
 """
 import base64
 import json
+import re
 import urllib.error
 import urllib.request
 import os
@@ -37,6 +38,8 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
+
+import pbt   # play-by-turns games, run here with the game engine
 
 VERSION = "1"
 MAX_ROOMS = 60
@@ -303,7 +306,7 @@ class H(BaseHTTPRequestHandler):
 
     def send(self, code, body, ctype="application/json", extra=None):
         self.send_response(code)
-        if self.path.split("?")[0] in ("/feedback", "/league"):   # the website, the app and the host's own game call these from another address
+        if self.path.split("?")[0] in ("/feedback", "/league") or self.path.startswith("/pbt/"):   # the website, the app and the host's own game call these from another address
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -336,6 +339,48 @@ class H(BaseHTTPRequestHandler):
         return None
 
     # ---------------------------------------------------------------- routes
+    def pbt_route(self, method, u, q, p):
+        """Play-by-turns games, run here on the relay."""
+        if not pbt.BASE and self.headers.get("Host"):
+            proto = self.headers.get("X-Forwarded-Proto") or ("https" if "onrender.com" in self.headers["Host"] else "http")
+            pbt.BASE = f"{proto}://{self.headers['Host']}"
+        if p == "/sw.js":
+            return self.send(200, pbt.SW_JS, "application/javascript")
+        if p == "/pbt/icon.png":
+            return self.send(200, base64.b64decode(pbt.engine().ICON_PNG_B64), "image/png", {"Cache-Control": "max-age=86400"})
+        if p in ("/pbt", "/pbt/", "/pbt/join") and method == "GET":   # the join page and your list, for friends without the game
+            return self.send(200, pbt.HOME_HTML.encode(), "text/html; charset=utf-8")
+        if p == "/pbt/open":
+            to = pbt.open_link(q.get("id", [""])[0], q.get("pid", [""])[0])
+            return self.send(302, b"", "text/plain", {"Location": to or "/pbt/"})
+        if p == "/pbt/vapid":
+            return self.js(200, {"key": pbt.VAPID.get("pub"), "saved": pbt.saved()})
+        if p == "/pbt/mine":
+            return self.js(200, {"games": pbt.my_games(q.get("pid", [""])[0]), "saved": pbt.saved()})
+        if method == "POST" and (p in ("/pbt/new", "/pbt/join") or p.startswith("/pbt/sub/")):
+            if not allow(self.ip()):
+                return self.js(429, {"ok": False, "error": "Too many requests - try again in a minute."})
+            try:
+                d = json.loads(self.body(8192) or b"{}")
+                assert isinstance(d, dict)
+            except Exception:
+                return self.js(400, {"ok": False, "error": "bad request"})
+            if p == "/pbt/new":
+                return self.js(200, pbt.new_game(d))
+            if p == "/pbt/join":
+                return self.js(200, pbt.join_game(d))
+            return self.js(200, pbt.subscribe(p.split("/")[3], d))
+        m = re.match(r"^/p/([a-z0-9]{10})(/.*)?$", p)
+        if not m:
+            return self.js(404, {"ok": False})
+        if not m.group(2):   # /p/<id> -> /p/<id>/ so the page's own requests land under it
+            return self.send(301, b"", "text/plain", {"Location": f"/p/{m.group(1)}/" + (f"?{u.query}" if u.query else "")})
+        body = self.body(65536) if method == "POST" else b""
+        if body is None:
+            return self.js(413, {"ok": False})
+        code, ctype, data = pbt.request(m.group(1), method, m.group(2), u.query, body, self.headers)
+        return self.send(code, data, ctype)
+
     def do_GET(self):
         self.route("GET")
 
@@ -354,6 +399,8 @@ class H(BaseHTTPRequestHandler):
         p = u.path
         if p.startswith("/r/"):
             return self.player(method, u)
+        if p.startswith("/p/") or p.startswith("/pbt/") or p == "/sw.js":
+            return self.pbt_route(method, u, q, p)
         if p == "/" and method == "GET":
             with LOCK:
                 n = len(ROOMS)
@@ -528,6 +575,7 @@ def main():
     port = int(os.environ.get("PORT") or 8780)
     threading.Thread(target=sweeper, daemon=True).start()
     league_load()
+    pbt.start()
     srv = ThreadingHTTPServer(("0.0.0.0", port), H)
     srv.daemon_threads = True
     print(f"Iron Feud relay listening on port {port}")

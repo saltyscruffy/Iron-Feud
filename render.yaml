@@ -6,6 +6,11 @@ services:
     plan: free
     buildCommand: python --version
     startCommand: python relay.py
+    buildFilter:          # redeploy when the relay, play-by-turns or the game engine (which runs play-by-turns games) changes
+      paths:
+        - relay.py
+        - pbt.py
+        - ironfeud.py
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -13,7 +18,7 @@ services:
         value: saltyscruffy/Iron-Feud
       - key: FEEDBACK_TOKEN         # a fine-grained GitHub token (Issues: read and write, this repo only). Render asks for it.
         sync: false
-      - key: LEAGUE_REPO            # a PRIVATE repo that keeps the friends league (league.json), e.g. saltyscruffy/Iron-Feud-League
+      - key: LEAGUE_REPO            # a PRIVATE repo that keeps the friends league and play-by-turns games, e.g. saltyscruffy/Iron-Feud-League
         sync: false
       - key: LEAGUE_TOKEN           # a fine-grained GitHub token (Contents: read and write, that league repo only)
         sync: false
