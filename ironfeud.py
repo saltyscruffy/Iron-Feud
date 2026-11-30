@@ -139,6 +139,21 @@ CIVS["barbarians"] = dict(people="Barbarians", leader="Barbarians", full="the ba
                           capital="-", bonus="Raiders from the wild camps. They serve no kingdom and attack everyone.")
 CIVS["undead"] = dict(people="Undead", leader="The Lich", full="the restless dead", color="#6f8a3c",
                       capital="-", bonus="The dead never stop coming. They grow stronger and more numerous every few days.")
+DIFFICULTIES = ("easy", "normal", "hard", "brutal")
+# how a computer kingdom behaves. Each changes a few of the bot's habits so it plays recognisably differently.
+PERSONAS = {
+    "balanced":    dict(icon="⚖", name="Balanced", desc="weighs war and peace evenly", need=0, wait=10, peace_ok=0.8, propose=1.0,
+                        break_weak=0.06, demand=0.25, fight_pull=0, troops=0.0, gifts=False),
+    "warmonger":   dict(icon="⚔", name="Warmonger", desc="attacks early and often, rarely makes peace", need=0, wait=8, peace_ok=0.35, propose=0.2,
+                        break_weak=0.15, demand=0.45, fight_pull=3, troops=0.2, gifts=False),
+    "builder":     dict(icon="🏛", name="Builder", desc="grows, researches and builds wonders; fights only when ready", need=2, wait=15, peace_ok=0.95, propose=1.6,
+                        break_weak=0.02, demand=0.1, fight_pull=-3, troops=-0.2, gifts=False),
+    "trader":      dict(icon="🤝", name="Trader", desc="wants friends, sends gifts, keeps its word, and grows rich on trade", need=1, wait=12, peace_ok=0.97, propose=2.0,
+                        break_weak=0.0, demand=0.05, fight_pull=-2, troops=-0.1, gifts=True),
+    "backstabber": dict(icon="🗡", name="Backstabber", desc="signs treaties easily, and breaks them when you look weak", need=0, wait=9, peace_ok=0.95, propose=1.5,
+                        break_weak=0.1, demand=0.4, fight_pull=1, troops=0.1, gifts=False),
+}
+PERSONA_INFO = {p: dict(icon=v["icon"], name=v["name"], desc=v["desc"]) for p, v in PERSONAS.items()}
 CIV_ORDER = ["romans", "britons", "mongols", "egyptians", "franks", "norse", "japanese", "persians", "greeks", "chinese"]
 OLD_DEFAULT_NAMES = {"claude", "openai", "meta", "grok", "gemini", "mistral", "deepseek", "qwen",
                      "kingdom a", "kingdom b", "kingdom c", "kingdom d"}
@@ -233,7 +248,8 @@ def clean_config(d):
     out["barbarians"] = bool(d.get("barbarians", True))
     out["world_events"] = bool(d.get("world_events", True))
     out["seasons"] = bool(d.get("seasons", True))
-    out["difficulty"] = d.get("difficulty") if d.get("difficulty") in ("easy", "normal", "hard") else "normal"
+    out["difficulty"] = d.get("difficulty") if d.get("difficulty") in DIFFICULTIES else "normal"
+    out["personas"] = d.get("personas") if d.get("personas") in ("mixed",) + tuple(PERSONAS) else "mixed"
     out["seed"] = num("seed", 0, 999999999)
     ks, names = [], set()
     for kc in (d.get("kingdoms") or [])[:8]:
@@ -263,6 +279,8 @@ def clean_config(d):
             tm = None
         if tm is not None and 1 <= tm <= 4:
             kd["team"] = tm
+        if kc.get("persona") in PERSONAS:
+            kd["persona"] = kc["persona"]
         for f in ("people", "hero", "capital"):   # your own names for the civilization, its hero and its capital
             v = re.sub(r"[^\w \-'.]", "", str(kc.get(f) or "")).strip()[:30]
             if v:
@@ -930,6 +948,14 @@ class Game:
                 cfg=kc, fell_on_day=None,
             ))
         self.team = [kc.get("team") for kc in self.cfg["kingdoms"]]
+        prng = random.Random(f"{self.seed}-personas")   # its own dice, so the map and the game don't change
+        mode_p = self.cfg.get("personas", "mixed")
+        for k in self.kingdoms:
+            if k["cfg"].get("provider") == "human":
+                continue
+            want = k["cfg"].get("persona")
+            k["persona"] = (want if want in PERSONAS else "balanced" if self.cfg.get("lesson") else
+                            mode_p if mode_p in PERSONAS else prng.choice(list(PERSONAS)))
         self.map_type = self.cfg.get("map_type", "continent")
         self.lesson = self.cfg.get("lesson")
         if self.lesson:
@@ -3214,6 +3240,15 @@ class Game:
                 return "a vassal goes to war only when its overlord does"
         return None
 
+    def persona_of(self, i):
+        return PERSONAS.get(self.kingdoms[i].get("persona") or "balanced", PERSONAS["balanced"])
+
+    def bot_level(self, i):
+        """The difficulty that applies to this computer kingdom: 'normal' unless a person is playing."""
+        if self.kingdoms[i]["cfg"].get("provider") == "human" or not any(k["cfg"].get("provider") == "human" for k in self.kingdoms):
+            return "normal"
+        return self.cfg.get("difficulty", "normal")
+
     def bot_answer(self, j, i, text, deal):
         """A built-in leader's answer: (accept or None, what they say). Uses its own dice, not the game's."""
         rng = random.Random(hash((self.seed, self.day, i, j, len(self.chat_of(i, j)), str(text)[:40])) & 0xffffffff)
@@ -3240,6 +3275,12 @@ class Game:
                 or rng.random() < 0.3
             if g >= 4 and rng.random() < 0.5:
                 ok = False
+            P = self.persona_of(j)
+            if P["peace_ok"] < 0.5 and rng.random() > P["peace_ok"] + 0.2:
+                return False, pick("Peace is for the weak. My soldiers want war.", f"{oath}, no. I was born for battle.",
+                                   "Come back when you have beaten me. Then we will talk.")
+            if P["peace_ok"] > 0.9 and pw_you >= pw_me * 0.5 and g < 4:
+                ok = True
             if ok:
                 return True, pick(f"{oath}, agreed. Let there be peace between us.", "Our soldiers are tired. Peace it is.",
                                   f"Very well. {folk.capitalize()} will lay down their arms - for now.")
@@ -5581,6 +5622,10 @@ class Game:
                         inc -= inc // 3
                     elif diff == "hard":
                         inc += 1 + inc // 4
+                    elif diff == "brutal":
+                        inc += 2 + inc // 2
+                if k.get("persona") == "trader":   # every treaty is a trade route
+                    inc += min(3, sum(1 for key in self.treaties if k["idx"] in key))
                 k["stars"] += inc
         self.eco_day()
         self._bridges_day()
@@ -5970,6 +6015,7 @@ class Game:
                            leader=self.hero(k["idx"]), bonus=CIVS[k["civ"]]["bonus"], alive=k["alive"], stars=k["stars"],
                            cities=len(self.cities_of(k["idx"])), units=self.army_n(k["idx"]),
                            score=self.score(k["idx"]), provider=k["cfg"].get("provider", "bot"),
+                           persona=k.get("persona") if k["cfg"].get("provider") == "bot" else None,
                            model=k["cfg"].get("model", ""), calls=k["calls"], in_tokens=k["in_tokens"],
                            out_tokens=k["out_tokens"], errors=k["errors"], thoughts=k["last_thoughts"][-600:],
                            notes=k["notes"][-400:], res=dict(k.get("res", {})), tech=dict(k.get("tech", {})),
@@ -6794,6 +6840,7 @@ def bot_treaties(game, i, orders):
     tgt_owner = (game.city_at(tuple(tgt)) or {}).get("owner") if tgt else None
     human = lambda j: game.kingdoms[j]["cfg"].get("provider") == "human"
     nm = lambda j: game.kingdoms[j]["name"]
+    P = game.persona_of(i)
     coalition = bool(leaders) and i not in leaders
     for (a, b) in list(game.offers):
         if b != i:
@@ -6803,7 +6850,7 @@ def bot_treaties(game, i, orders):
             ok = grudge < GRUDGE_HOLD * 1.5 and game.oathbreaker.get(a, -1) < game.day and rng.random() < 0.9
         else:
             ok = a not in leaders and a != tgt_owner and game.oathbreaker.get(a, -1) < game.day and grudge < GRUDGE_HOLD and (
-                pw(a) >= me * 0.8 or len(tops) >= 3) and rng.random() < 0.8
+                pw(a) >= me * (0.5 if P["peace_ok"] > 0.9 else 0.8) or len(tops) >= 3) and rng.random() < P["peace_ok"]
         orders.insert(0, {"accept_peace" if ok else "decline_peace": nm(a)})
         if human(a) and not ok:
             game.dm(i, a, "Peace? After what you did? Never." if grudge >= GRUDGE_HOLD else
@@ -6822,10 +6869,23 @@ def bot_treaties(game, i, orders):
                 orders.insert(0, {"war": nm(j)})
                 if human(j):
                     game.dm(i, j, "You grow too strong. Our treaty is over.")
-            elif age >= 25 and pw(j) < me * 0.5 and rng.random() < 0.06:
+            elif age >= 25 and pw(j) < me * 0.5 and rng.random() < max(0.06, P["break_weak"]) * (P["break_weak"] > 0):
                 orders.insert(0, {"war": nm(j)})
                 if human(j):
                     game.dm(i, j, "Your kingdom is weak, and we are hungry. Prepare yourselves.")
+            elif P is PERSONAS["backstabber"] and age >= TREATY_MIN_DAYS + 8 and pw(j) < me * 0.8 and rng.random() < 0.03:
+                orders.insert(0, {"war": nm(j)})   # the knife in the back
+                if human(j):
+                    game.dm(i, j, rng.choice(["Did you really think a piece of paper would stop me?", "Nothing personal. You were simply in the way.",
+                                              "Our treaty served me well. It serves me no longer."]))
+            elif P["gifts"] and age >= 6 and (game.day + i + j) % 15 == 0 and game.kingdoms[i]["stars"] >= 18:
+                n = min(6, game.kingdoms[i]["stars"] // 6)   # a trader keeps its friends sweet
+                game.kingdoms[i]["stars"] -= n
+                game.kingdoms[j]["stars"] += n
+                game.log(f"🎁 {nm(i)} sends {nm(j)} a gift of {n} stars.", (i, j))
+                if human(j):
+                    game.dm(i, j, rng.choice([f"A small gift of {n} stars, from friends. May our roads stay open.",
+                                              f"Trade has been good. Take {n} stars, with our thanks."]))
     # coalitions: when one kingdom is close to winning, the others band together
     if coalition and game.day % 3 == i % 3 and game.oathbreaker.get(i, -1) < game.day:
         cands = [j for j in tops if j not in leaders and game.treaty_key(i, j) not in game.treaties and (i, j) not in game.offers
@@ -6839,7 +6899,8 @@ def bot_treaties(game, i, orders):
                 game.log(f"🤝 {nm(i)} calls on {nm(j)} to stand together against {nm(ld)}.", range(len(game.kingdoms)))
                 if human(j):
                     game.dm(i, j, f"{nm(ld)} will swallow us all. Make peace with us and fight them instead.")
-    elif game.day >= 8 and (game.day + i) % 7 == 0 and len(tops) >= 2 and i not in leaders \
+    elif game.day >= 8 and ((game.day + i) % 7 == 0 or (P["propose"] > 1.4 and (game.day + i) % 4 == 0)) \
+            and (P["propose"] >= 1.0 or rng.random() < P["propose"]) and len(tops) >= (1 if P["propose"] > 1.4 else 2) and i not in leaders \
             and game.oathbreaker.get(i, -1) < game.day:
         cands = [j for j in tops if game.treaty_key(i, j) not in game.treaties and (i, j) not in game.offers
                  and j not in leaders and j != tgt_owner and game.grudge_of(i, j) < GRUDGE_HOLD]
@@ -6857,7 +6918,7 @@ def bot_treaties(game, i, orders):
         mine = game.units_of(i)
         for j in tops:
             if not human(j) or (i, j) in dem or game.treaty_key(i, j) in game.treaties or game.treaty_block(i, j) \
-                    or game.day - last.get(f"{i},{j}", -99) < 14 or pw(i) < pw(j) * 1.3 or rng.random() > 0.25:
+                    or game.day - last.get(f"{i},{j}", -99) < 14 or pw(i) < pw(j) * 1.3 or rng.random() > P["demand"]:
                 continue
             near = [(min(cheb((c["x"], c["y"]), (u["x"], u["y"])) for u in mine), c) for c in game.cities_of(j)] if mine else []
             near = [x for x in near if x[0] <= 4]
@@ -6900,6 +6961,8 @@ def bot_orders(game, i):
         bot_treaties(game, i, orders)
     foes = [t for t in game.units.values() if game.hostile(t["owner"], i) and (t["x"], t["y"]) in vis]
     mem = k.setdefault("bot", {"target": None, "since": 0})
+    P, lvl_d = game.persona_of(i), game.bot_level(i)
+    is_human = lambda o: o is not None and game.kingdoms[o]["cfg"].get("provider") == "human"
 
     def threat_at(p, r=3):
         return sum(1 for t in foes if cheb(p, (t["x"], t["y"])) <= r)
@@ -6927,6 +6990,11 @@ def bot_orders(game, i):
         o = kc["owner"]
         if o is not None:
             s -= min(8, game.grudge_of(i, o) / 3)   # old wrongs: a bot goes after those who hurt it
+            s -= P["fight_pull"]                    # a warmonger would rather take a city than a free village
+            if is_human(o) and lvl_d == "brutal":
+                s -= 6                              # brutal rivals come for the people first
+            if is_human(o) and lvl_d == "easy" and game.day < 25:
+                s += 20                             # easy rivals leave a beginner alone at first
         if game.map_type == "isles" and o is not None and game.day >= 40:   # death match: hunt down the weakest kingdom
             theirs = len(game.cities_of(o))
             if theirs <= 2:
@@ -6962,8 +7030,9 @@ def bot_orders(game, i):
         c_t = game.city_at(tgt)
         need += (2 if c_t and c_t["wall"] > 0 else 0) + (len(game.towers_in(c_t)) if c_t else 0)
         need += min(3, threat_at(tgt, 2))
-        need = min(need, max(3, len(strike) * 2 // 3))   # never wait for more than 2/3 of the army
-    assault = bool(tgt) and (len(near_tgt) >= need or game.day - mem["since"] > 10
+        need += P["need"] + {"easy": 2, "brutal": -1}.get(lvl_d, 0)
+        need = max(2, min(need, max(3, len(strike) * 2 // 3)))   # never wait for more than 2/3 of the army
+    assault = bool(tgt) and (len(near_tgt) >= need or game.day - mem["since"] > P["wait"] + (4 if lvl_d == "easy" else 0)
                              or tgt in wonder_caps
                              or (known.get(tgt, {}).get("owner") is None and len(near_tgt) >= 2))
 
@@ -6983,6 +7052,9 @@ def bot_orders(game, i):
         enemies = [t for t in game.units.values() if game.hostile(t["owner"], i) and cheb(pos, (t["x"], t["y"])) <= s["rng"]]
         if enemies:
             working = lambda t: UNIT_TYPES[t["type"]].get("builder") and not game.city_at((t["x"], t["y"]))   # a Builder out on a site
+            if lvl_d == "easy" and rng.random() < 0.35:   # an easy rival doesn't always pick its target well
+                t = rng.choice(enemies)
+                return [t["x"], t["y"]]
             t = min(enemies, key=lambda t: (t["hp"] > s["atk"] * 2, not working(t), t["hp"], game.rng.random()))   # random tie-break: no seat favoured
             return [t["x"], t["y"]]
         tws = [t for t in game.towers.values() if game.hostile(t["owner"], i) and cheb(pos, (t["x"], t["y"])) <= s["rng"]]
@@ -7321,6 +7393,10 @@ def bot_orders(game, i):
     if not lvl.get("engineering") and lvl["weapons"] >= 1 and game.day >= 30 and len(my) >= 6:
         want_r.append("engineering")
     WT = wonder_terms(game.cfg)
+    if P is PERSONAS["builder"] and game.day >= 6:
+        want_r = sorted(set(want_r) | {"farming", "masonry"}, key=lambda b2: want_r.index(b2) if b2 in want_r else 0)   # a builder researches more
+    if P is PERSONAS["warmonger"]:
+        want_r = [b2 for b2 in want_r if b2 in ("weapons", "armour", "stables", "engineering")]
     if game.cfg.get("win_wonder") and have_cap and not cap.get("wonder") and stars >= WT["cost"] * 0.5:
         want_r = []   # saving up for the wonder
     for br in want_r:
@@ -7497,7 +7573,7 @@ def bot_orders(game, i):
                 reserved.add(p)
                 break
     saving = (game.cfg.get("win_wonder") and have_cap and not cap.get("wonder") and cap_safe
-              and stars >= WT["cost"] * 0.6 and rng.random() < 0.5)
+              and stars >= WT["cost"] * (0.45 if P is PERSONAS["builder"] else 0.6) and rng.random() < 0.5 - P["troops"])
     for c in my_cities:
         p = (c["x"], c["y"])
         if len(game.units_of(i)) + sum(1 for o in orders if "train" in o) >= game.unit_cap(i):
@@ -8780,7 +8856,7 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
   </div>
   <div class="mgroup" data-g="play">
   <button class="mbtn mbackg" onclick="menuGroup('home')"><span class="ic">‹</span><span>Play</span></button>
-  <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story: The Iron Crown<small>Fourteen chapters in three books, with cutscenes</small></span></button>
+  <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story mode<small>Fourteen chapters in three books, with cutscenes</small></span></button>
   <button class="mbtn" data-p="skirmish" onclick="menuShow('skirmish')"><span class="ic">⚔</span><span>Skirmish<small>A quick war on a small island</small></span></button>
   <button class="mbtn" data-p="campaign" onclick="menuShow('campaign')"><span class="ic">🗺</span><span>Campaign<small>A long war on a big map, over a few weekends</small></span></button>
   <button class="mbtn" data-p="rebellion" onclick="menuShow('rebellion')"><span class="ic">🔥</span><span>Rebellion<small>Start as a vassal and break free from an empire</small></span></button>
@@ -10657,7 +10733,7 @@ else bn.style.display='none';
  document.getElementById('ks').innerHTML=S.kingdoms.map((k,i)=>{
   if(i===S.barb){const n=S.units.filter(u=>u.owner==i).length,c=(S.camps||[]).length;if(S.zombie)return `<div class="k" style="border-color:${k.color};padding:6px 8px"><b>🧟 The Undead</b> <span class="muted">${n} in sight · ${c} grave${c==1?'':'s'} known</span></div>`;return `<div class="k" style="border-color:${k.color};padding:6px 8px"><b>☠ Barbarians</b> <span class="muted">raid everyone · ${c} camp${c==1?'':'s'} known · ${n} raider${n==1?'':'s'} in sight</span></div>`}const tw=(S.towers||[]).filter(t=>t.owner==i).length,wl=S.cities.filter(c=>c.owner==i&&c.wall>0).length;
   return `<div class="k ${k.alive?'':'dead'}" style="border-color:${k.color}">
-  <b>${esc(k.name)}</b> ${S.teams&&S.teams[i]?`<span class="badge" style="background:${S.teams[i]==1?'#2b5fa8':'#a83a2b'}">Team ${S.teams[i]}</span>`:''}${dipBadge(i)}${(S.treaties||[]).filter(t=>t.a==i||t.b==i).map(t=>`<span class="badge" style="background:#2e6b4a" title="Treaty since day ${t.since}">🕊 ${esc(S.kingdoms[t.a==i?t.b:t.a].name)}</span>`).join('')}${(S.oathbreaker||{})[i]!=null?'<span class="badge" style="background:#7a2222">oathbreaker</span>':''} <span class="muted">${ofThe(k.people)} · ${k.provider=='human'?'human player':esc(k.provider)}${!['bot','human'].includes(k.provider)?' · '+esc(k.model):''}</span>${k.alive?'':' — fallen'}
+  <b>${esc(k.name)}</b> ${S.teams&&S.teams[i]?`<span class="badge" style="background:${S.teams[i]==1?'#2b5fa8':'#a83a2b'}">Team ${S.teams[i]}</span>`:''}${dipBadge(i)}${(S.treaties||[]).filter(t=>t.a==i||t.b==i).map(t=>`<span class="badge" style="background:#2e6b4a" title="Treaty since day ${t.since}">🕊 ${esc(S.kingdoms[t.a==i?t.b:t.a].name)}</span>`).join('')}${(S.oathbreaker||{})[i]!=null?'<span class="badge" style="background:#7a2222">oathbreaker</span>':''} <span class="muted">${ofThe(k.people)} · ${k.provider=='human'?'human player':k.persona&&PERSONAS[k.persona]?`<span title="${esc(PERSONAS[k.persona].desc)}">${PERSONAS[k.persona].icon} ${PERSONAS[k.persona].name} bot</span>`:esc(k.provider)}${!['bot','human'].includes(k.provider)?' · '+esc(k.model):''}</span>${k.alive?'':' — fallen'}
   <div class="row">${k.stars==null?'<span class="muted">details hidden by fog of war</span>':`<span>⭐ ${k.stars}</span><span>🏠 ${k.cities}</span><span>🫧 ${k.units}${S.caps&&S.caps[i]!=null?'/'+S.caps[i]:''}</span>${S.food&&S.food[i]!=null?`<span>🍞 ${S.food[i]}</span>`:''}<span>🧱 ${wl}</span><span>🗼 ${tw}</span><span>score ${k.score}</span>`}
   ${!['bot','human'].includes(k.provider)&&k.stars!=null?`<span>calls ${k.calls} · tok ${k.in_tokens}/${k.out_tokens}${k.errors?' · errors '+k.errors:''}</span>`:''}</div>
   <div class="muted" style="font-size:11px">🏛 ${esc(k.bonus||'')}</div>${k.tech?`<div class="muted" style="font-size:11px">⚔ ${['Wooden','Stone','Iron','Steel'][k.tech.weapons||0]} weapons · 🛡 ${['Cloth','Leather','Chain','Plate'][k.tech.armour||0]}${k.tech.stables?' · 🐎 stables':''}${k.tech.masonry?' · 🧱 stone walls':''}${k.res?` · 🪵${k.res.wood} 🪨${k.res.stone} ⛓${k.res.iron}`:''}${k.hero_name?` · 👑 ${esc(k.hero_name)}${k.hero_ready?'':' (weak)'}`:''}</div>`:''}${missionLine(i)}
@@ -10993,6 +11069,7 @@ async function openSettings(){const r=await fetch('/config');const d=await r.jso
  document.getElementById('g_mode').value=CFG.mode||'standard';document.getElementById('g_liege').value=String(CFG.liege);
  renderK();document.getElementById('g_liege').value='';modeUI();document.getElementById('g_liege').value=String(CFG.liege??-1);document.getElementById('savemsg').textContent='';document.getElementById('set').style.display='flex'}
 function closeSettings(){document.getElementById('set').style.display='none'}
+const PERSONAS=/*__PERSONAS__*/null||{};
 const CIVS=/*__CIVS__*/null,CIV_ORDER=Object.keys(CIVS||{}).filter(c=>c!='barbarians'&&c!='undead');   // barbarians and the undead are never a player civilization
 function setCiv(i,civ){readK();const k=CFG.kingdoms[i],old=CIVS[k.civ];
  // swap with whoever already has this civilization so every kingdom stays unique
@@ -11337,7 +11414,8 @@ function setupHTML(p){const s=st(p),P=prof();
   ${s.teams!='ffa'?`<div class="note">You and ${teamSize(s)-1} ${teamSize(s)>2?'allies':'ally'} against ${teamSize(s)} rivals. Team-mates start side by side, share what they see and win together - by holding ${75}% of the cities, a team-mate's wonder, or wiping out the other team.</div>`:''}`:''}
  ${NOWORLD[p]||s.teams=='ffa'?`<h4>${p=='rebellion'?'Other kingdoms (the empire and fellow vassals)':p=='zombie'?'Allies (the other living kingdoms)':'Rivals'}</h4>${seg('rivals',Array.from({length:maxR},(_,i)=>[i+1,String(i+1)]).filter(x=>p!='rebellion'||x[0]>=2),Math.max(p=='rebellion'?2:1,s.rivals))}`:''}
  <div class="mrow" style="margin-top:4px">
-  <div><h4>Difficulty</h4>${seg('diff',[['easy','Easy','rivals earn less'],['normal','Normal'],['hard','Hard','rivals earn more']],s.diff)}</div>
+  <div><h4>Difficulty</h4>${seg('diff',[['easy','Easy','gentle rivals'],['normal','Normal'],['hard','Hard','richer rivals'],['brutal','Brutal','they come for you']],s.diff)}
+   <h4 style="margin-top:8px">Rival personalities</h4><select onchange="setSt('personas',this.value)"><option value="mixed" ${(s.personas||'mixed')=='mixed'?'selected':''}>🎲 Mixed - a random personality each</option>${Object.entries(PERSONAS).map(([v,p])=>`<option value="${v}" ${s.personas==v?'selected':''}>${p.icon} All ${p.name.toLowerCase()}s - ${esc(p.desc)}</option>`).join('')}</select></div>
   <div><h4>Rival commanders</h4>${seg('brains',[['bot','Built-in bots','free, instant'],['ai','AI models',haveAI?'from AI setup':'none set up yet']],haveAI?s.brains:'bot')}</div>
  </div>
  <div class="mrow"><div><h4>Players on this PC</h4>${seg('humans',[[0,'Watch only'],[1,'Just me'],[2,'2'],[3,'3'],[4,'4']],s.humans)}
@@ -11384,7 +11462,7 @@ async function beginGame(){const s=st(mode),P=prof();const msg=document.getEleme
   if(c==P.civ&&s.humans==0)Object.assign(k,{name:short(P.hero)||d.leader,color:P.color,people:P.people,hero:P.hero,capital:P.capital});
   ks.push(k)});
  if(TS)ks.forEach((k,j)=>{k.team=j<TS?1:2});else ks.forEach(k=>{delete k.team});
- const cfg=Object.assign(base,{map_type:worldOf(mode,s),map_size:m[1],villages:m[2],max_days:s.days,kingdoms:ks.slice(0,8),difficulty:s.diff,seed:+s.seed||0,
+ const cfg=Object.assign(base,{map_type:worldOf(mode,s),map_size:m[1],villages:m[2],max_days:s.days,kingdoms:ks.slice(0,8),difficulty:s.diff,personas:s.personas||'mixed',seed:+s.seed||0,
   mode:mode=='rebellion'?'rebellion':mode=='zombie'?'zombie':'standard',win_domination:!!s.dom&&worldOf(mode,s)!='isles',quests:s.quests!==false,vassals:s.vassals!==false,barbarians:s.barbs!==false,world_events:s.events!==false,seasons:s.seasons!==false,eggs:s.eggs!==false,egg_day:mode=='campaign'?120:40,hatch_days:12,win_wonder:!!s.wonder&&!{isles:1,king_hill:1}[worldOf(mode,s)],turn_delay_seconds:OPT.speed});
  if(cfg.map_type=='custom'){const f=s.cmap||(MAPLIST[0]||{}).file;const r=f?await mapsPost('load',{name:f}):null;if(!r||!r.ok){msg.innerHTML='<span class=bad>Pick a map you made in the map editor first.</span>';sfx('error');return}
   Object.assign(cfg,{custom_map:r.map,map_size:r.map.size,villages:r.map.villages.length})}
@@ -12307,7 +12385,7 @@ function menuBoot(){if(menuBooted||!S)return;menuBooted=true;REAL=REAL||S;tutOrp
 poll();
 </script></body></html>
 """
-PAGE = PAGE.replace("/*__CIVS__*/null", json.dumps(CIVS))
+PAGE = PAGE.replace("/*__CIVS__*/null", json.dumps(CIVS)).replace("/*__PERSONAS__*/null", json.dumps(PERSONA_INFO))
 
 
 
