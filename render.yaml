@@ -14,6 +14,8 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      - key: PYTHONUNBUFFERED       # so the relay's messages show up in Render's Logs straight away
+        value: "1"
       - key: FEEDBACK_REPO          # a PRIVATE repo where feedback and crash reports are filed as issues, so only you can read them,
         sync: false                 # e.g. the league repo: saltyscruffy/Iron-Feud-League
       - key: FEEDBACK_TOKEN         # a fine-grained GitHub token (Issues: read and write, that repo only). Render asks for it.
