@@ -600,6 +600,14 @@ def sweeper():
     """Every minute: save games with unsaved moves, and end turns that ran past the game's time limit."""
     while True:
         time.sleep(60)
+        try:
+            sweep_once()
+        except Exception as e:
+            print("pbt: sweep failed", e)
+
+
+def sweep_once():
+    if True:
         with LOCK:
             ents = list(GAMES.values())
         for ent in ents:
