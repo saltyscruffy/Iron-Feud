@@ -251,6 +251,21 @@ def clean_config(d):
     out["difficulty"] = d.get("difficulty") if d.get("difficulty") in DIFFICULTIES else "normal"
     out["personas"] = d.get("personas") if d.get("personas") in ("mixed",) + tuple(PERSONAS) else "mixed"
     out["seed"] = num("seed", 0, 999999999)
+    carry = []   # conquest mode: veterans who march in from the last battle
+    for cu in (d.get("carry") or [])[:CARRY_MAX] if isinstance(d.get("carry"), list) else []:
+        if isinstance(cu, dict) and cu.get("type") in UNIT_TYPES and not UNIT_TYPES[cu["type"]].get("builder") \
+                and not UNIT_TYPES[cu["type"]].get("naval") and cu["type"] not in ("dragon", "kraken", "hero") \
+                and not UNIT_TYPES[cu["type"]].get("monster") and not UNIT_TYPES[cu["type"]].get("undead"):
+            try:
+                xp = max(0, min(20, int(cu.get("xp") or 0)))
+            except (TypeError, ValueError):
+                xp = 0
+            carry.append(dict(type=cu["type"], xp=xp, name=re.sub(r"[^\w \-'.]", "", str(cu.get("name") or ""))[:24],
+                              relic=cu.get("relic") if cu.get("relic") in RELICS else None))
+    if carry:
+        out["carry"] = carry
+    if d.get("conquest"):
+        out["conquest"] = re.sub(r"[^\w \-']", "", str(d.get("conquest")))[:40]
     ks, names = [], set()
     for kc in (d.get("kingdoms") or [])[:8]:
         if not isinstance(kc, dict):
@@ -281,6 +296,12 @@ def clean_config(d):
             kd["team"] = tm
         if kc.get("persona") in PERSONAS:
             kd["persona"] = kc["persona"]
+        try:
+            b = int(kc.get("bonus") or 0)
+        except (TypeError, ValueError):
+            b = 0
+        if 0 < b <= 80:
+            kd["bonus"] = b   # extra starting stars (conquest: the regions a kingdom already holds)
         for f in ("people", "hero", "capital"):   # your own names for the civilization, its hero and its capital
             v = re.sub(r"[^\w \-'.]", "", str(kc.get(f) or "")).strip()[:30]
             if v:
@@ -786,6 +807,7 @@ RELICS = {
 }
 RELICS["idol"] = dict(name="Idol of Cthulhu", site="the Drowned Altar",
                       gives="sea monsters spare your Ironlings, and every enemy next to the carrier loses 2 health each morning")
+CARRY_MAX = 4   # veterans a conquest army can bring to the next battle
 RELIC_ORDER = ["excalibur", "aegis", "fleece", "sandals", "bow", "horn", "crown", "kusanagi"]
 
 
@@ -977,6 +999,9 @@ class Game:
         for k in self.kingdoms:
             if not self.lesson:
                 self._spawn_hero(k["idx"])
+            k["stars"] += int(k["cfg"].get("bonus") or 0)
+        if self.cfg.get("carry") and not self.lesson:
+            self._march_in(self.cfg["carry"])
         if self.map_type in ("isles", "pangaea") or getattr(self, "custom_sea", False):   # island kingdoms start out knowing the sea, with a harbour at home
             for k in self.kingdoms:
                 k["tech"]["sailing"] = 1
@@ -1905,6 +1930,26 @@ class Game:
                     k["res"]["iron"] += 1
 
     # ---- relics
+    def _march_in(self, carry):
+        """Conquest: the veterans of the last battle arrive with the first person's army, ranks, names and relics intact."""
+        me = next((k["idx"] for k in self.kingdoms if k["cfg"].get("provider") == "human"), None)
+        cap = self.capital_of(me) if me is not None else None
+        if not cap:
+            return
+        for cu in carry:
+            u = self._spawn(me, cu["type"], (cap["x"], cap["y"]))
+            if (u["x"], u["y"]) == (cap["x"], cap["y"]) and len([1 for o in self.units.values() if (o["x"], o["y"]) == (cap["x"], cap["y"])]) > 1:
+                continue
+            u["xp"] = cu["xp"]
+            if cu.get("name"):
+                u["name"] = cu["name"]
+            key = cu.get("relic")
+            if key and not any(o.get("relic") == key for o in self.units.values()):
+                self.relics[key] = dict(x=u["x"], y=u["y"], carrier=u["id"], home=False)
+                u["relic"] = key
+            u["veteran_of"] = self.cfg.get("conquest") or True
+        self.log(f"🎖 {len(carry)} veteran{'s' if len(carry) != 1 else ''} of earlier battles march with {self.kingdoms[me]['name']}.", (me,))
+
     def _place_relics(self):
         rr = random.Random(self.seed * 31337 + 3)
         caps = [(c["x"], c["y"]) for c in self.cities if c["capital_of"] is not None]
@@ -8766,6 +8811,10 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
 
 .lgt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.lgt th,.lgt td{padding:4px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}.lgt th{color:#9aa3b2;font-weight:600}.lgt tr.me td{background:rgba(232,197,71,.12)}
 .eleague{margin:8px 14px 0;padding:8px 10px;border-radius:8px;background:rgba(232,197,71,.1);font-size:13px}.eleague span{margin-right:6px;white-space:nowrap}
+.cqwrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.cqmap{flex:1 1 420px;min-width:300px;background:radial-gradient(ellipse at 40% 40%,#173049,#0b1620 70%);border-radius:12px;border:1px solid #2a3340}
+.cqmap .cqr:hover circle{filter:brightness(1.2)}.cqside{flex:0 1 270px;min-width:240px}.cqbox{background:rgba(255,255,255,.05);border:1px solid #2a3340;border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.cqbox.cqdef{border-color:#f87171;background:rgba(248,113,113,.08)}.cqk{font-size:13px;margin:3px 0}.cqk i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.cqk.dead{opacity:.45}
+.cqv{font-size:13px;margin:3px 0}.cqlog div{font-size:12px;color:#aab2bf;margin:3px 0}
 </style></head><body>
 <div id="left"><canvas id="c"></canvas><div id="topbar"></div>
 <div id="mapctl"><div class="row2"><button onclick="nextCity(-1)" title="Previous city">◀ 🏠</button><button onclick="nextCity(1)" title="Next city (C)">🏠 ▶</button></div>
@@ -8857,6 +8906,7 @@ body.intro #cine .cap,body.intro #fxtext,body.intro #tip{display:none!important}
   <div class="mgroup" data-g="play">
   <button class="mbtn mbackg" onclick="menuGroup('home')"><span class="ic">‹</span><span>Play</span></button>
   <button class="mbtn" data-p="story" onclick="menuShow('story')"><span class="ic">👑</span><span>Story mode<small>Fourteen chapters in three books, with cutscenes</small></span></button>
+  <button class="mbtn" data-p="conquest" onclick="menuShow('conquest')"><span class="ic">🗺</span><span>Conquest<small>Take the world one island at a time</small></span></button>
   <button class="mbtn" data-p="skirmish" onclick="menuShow('skirmish')"><span class="ic">⚔</span><span>Skirmish<small>A quick war on a small island</small></span></button>
   <button class="mbtn" data-p="campaign" onclick="menuShow('campaign')"><span class="ic">🗺</span><span>Campaign<small>A long war on a big map, over a few weekends</small></span></button>
   <button class="mbtn" data-p="rebellion" onclick="menuShow('rebellion')"><span class="ic">🔥</span><span>Rebellion<small>Start as a vassal and break free from an empire</small></span></button>
@@ -11287,7 +11337,7 @@ function endHTML(){const Sm=S.summary,H=Sm.history||[],K=S.kingdoms,mine=endMine
    <div><h4>The kingdoms</h4><table class="etable"><tr><th></th><th>Kills</th><th>Cities taken</th><th>Ruins</th><th>End</th></tr>
     ${K.map((k,i)=>S.barb===i?'':`<tr class="${S.me&&S.me.idx===i?'me':''}"><td><i style="background:${k.color}"></i>${esc(k.name)}</td><td>${(Sm.stats[i]||{}).kills||0}</td><td>${(Sm.stats[i]||{}).captures||0}</td><td>${(Sm.stats[i]||{}).ruins||0}</td>
      <td>${S.winner===i||(S.win_team!=null&&S.teams&&S.teams[i]===S.win_team)?'👑 won':k.alive?'standing':'fell day '+(Sm.fell[i]||'?')}</td></tr>`).join('')}</table></div></div>
-  <div class="ebtns"><button class="alt" onclick="endClose()">Look around the island</button><button class="alt" onclick="replayOpen()">🎬 Watch the replay</button><button class="go" onclick="endClose();menuOpenFn();menuShow(mode&&mode!='campaign'?mode:'skirmish')">⚔ New war</button></div></div>`}
+  <div class="ebtns"><button class="alt" onclick="endClose()">Look around the island</button><button class="alt" onclick="replayOpen()">🎬 Watch the replay</button>${S.conquest?`<button class="go" onclick="endClose();menuOpenFn();menuShow('conquest')">🗺 Back to the conquest map</button>`:`<button class="go" onclick="endClose();menuOpenFn();menuShow(mode&&mode!='campaign'?mode:'skirmish')">⚔ New war</button>`}</div></div>`}
 function endChart(H,K,col,moments){if(H.length<2)return'<div class="muted" style="padding:30px;text-align:center">Too short a war to chart.</div>';
  const W=620,Hh=190,P=28,d0=H[0][0],d1=H[H.length-1][0],mx=Math.max(1,...H.map(r=>Math.max(...r[1].map(v=>v[col]))));
  const X=d=>P+(d-d0)/Math.max(1,d1-d0)*(W-P-8),Y=v=>Hh-18-(v/mx)*(Hh-34);
@@ -11343,6 +11393,7 @@ function menuShow(p){menuPanel=p;menuShowG(p);document.querySelectorAll('.mbtn[d
  document.getElementById('mb_contsub').textContent=REAL?(REAL.over?'The last game has ended - look around':`Day ${REAL.day} · ${REAL.kingdoms.length} kingdoms${REAL.diplomacy&&REAL.diplomacy.mode=='rebellion'?' · Rebellion':''}`):'';
  const el=document.getElementById('mpanel');
  if(p=='skirmish'||p=='campaign'||p=='rebellion'||p=='zombie'){mode=p;el.innerHTML=setupHTML(p)}
+ else if(p=='conquest')el.innerHTML=cqHTML();
  else if(p=='options')el.innerHTML=optionsHTML();
  else if(p=='howto')el.innerHTML=lessonsHTML();
  else if(p=='challenges')el.innerHTML=challengesHTML();
@@ -11474,6 +11525,108 @@ async function beginGame(){const s=st(mode),P=prof();const msg=document.getEleme
  sel=null;mapKey=null;passedFor=null;evSeen=null;evRead=null;await ctl('resume');menuPaused=false;menuClose();sfx('war');
  toast(mode=='rebellion'?'The empire demands its tribute. Grow strong - and choose your moment.':mode=='zombie'?'The graves are stirring. Stand together - and hold until the end.':'The war begins!',true)}
 
+// ================================================================ conquest: take the world one island at a time, keeping your veterans
+const CQ_NAMES=['Ashmoor','Greywater','Highfold','Thornvale','Saltmarsh','Ironridge','Duskwood','Brightwater','Stonereach','Mistfen','Coldharbour','Redcliff','Oakhollow','Windmere','Frostgate','Goldstrand','Blackfen','Eagle Rock'];
+const CQ_LANDS={continent:'🏞 Green plains',highlands:'⛰ Highlands',delta:'🌊 River delta',frozen:'❄ Frozen north',king_hill:'🏛 Holy hill'};
+let CQ=null,CQSEL=null;
+function cqLoad(){if(CQ)return CQ;try{const v=JSON.parse(localStorage.getItem('ironfeud.conquest')||'null');if(v&&v.v==1)CQ=v}catch(e){}return CQ}
+function cqSave(){try{localStorage.setItem('ironfeud.conquest',JSON.stringify(CQ))}catch(e){}}
+function cqRng(seed){let s=(seed>>>0)||1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+function cqAdj(C){const A=C.regions.map(()=>[]);C.links.forEach(([a,b])=>{A[a].push(b);A[b].push(a)});return A}
+function cqMine(C){return C.regions.filter(r=>r.owner==0)}
+function cqNew(){const P=prof(),seed=Math.floor(Math.random()*1e9),R=cqRng(seed),nR=4,W=1000,H=600,pts=[];
+ for(let t=0;pts.length<12&&t<8000;t++){const p={x:70+R()*(W-140),y:60+R()*(H-120)};if(pts.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>150))pts.push(p)}
+ const L=new Set(),key=(a,b)=>a<b?a+','+b:b+','+a;
+ pts.forEach((p,i)=>pts.map((q,j)=>[j,Math.hypot(q.x-p.x,q.y-p.y)]).filter(x=>x[0]!=i).sort((a,b)=>a[1]-b[1]).slice(0,R()<.4?3:2).forEach(([j,d])=>{if(d<330)L.add(key(i,j))}));
+ const adj=()=>{const A=pts.map(()=>[]);L.forEach(k=>{const[a,b]=k.split(',').map(Number);A[a].push(b);A[b].push(a)});return A};
+ for(let g=0;g<30;g++){const A=adj(),seen=new Set([0]),st=[0];while(st.length){const v=st.pop();for(const w of A[v])if(!seen.has(w)){seen.add(w);st.push(w)}}
+  if(seen.size==pts.length)break;let b=null;pts.forEach((p,i)=>{if(!seen.has(i))return;pts.forEach((q,j)=>{if(seen.has(j))return;const d=Math.hypot(q.x-p.x,q.y-p.y);if(!b||d<b[2])b=[i,j,d]})});L.add(key(b[0],b[1]))}
+ const meH=pts.reduce((b,p,i)=>p.x<pts[b].x?i:b,0),homes=[meH];
+ while(homes.length<nR+1){let b=-1,bd=-1;pts.forEach((p,i)=>{if(homes.includes(i))return;const d=Math.min(...homes.map(h=>Math.hypot(pts[h].x-p.x,pts[h].y-p.y)));if(d>bd){bd=d;b=i}});homes.push(b)}
+ const A=adj(),own=pts.map(()=>-1),dist=pts.map(()=>99),q=[];own[meH]=0;dist[meH]=0;homes.forEach((h,o)=>{if(!o)return;own[h]=o;dist[h]=0;q.push(h)});   // you start with your home island only
+ while(q.length){const v=q.shift();for(const w of A[v])if(w!=meH&&dist[w]>dist[v]+1){dist[w]=dist[v]+1;own[w]=own[v];q.push(w)}}
+ const civs=shuffle(CIV_ORDER.filter(c=>c!=P.civ)).slice(0,nR),pers=Object.keys(PERSONAS),lands=Object.keys(CQ_LANDS),names=shuffle(CQ_NAMES.slice());
+ CQ={v:1,seed,turn:1,regions:pts.map((p,i)=>({id:i,name:names[i],x:Math.round(p.x),y:Math.round(p.y),land:i==meH?'continent':lands[Math.floor(R()*lands.length)],owner:own[i],home:homes.includes(i)})),
+  links:[...L].map(k=>k.split(',').map(Number)),
+  rivals:[null,...civs.map((c,j)=>({civ:c,name:CIVS[c].leader,color:cqPal(P.color)[j],persona:pers[Math.floor(R()*pers.length)],alive:true}))],
+  vets:[],log:[`Your banners fly over ${names[meH]}. Four kingdoms hold the rest of the world.`],battle:null,over:null,wins:0,losses:0};
+ CQSEL=null;cqSave();return CQ}
+function cqPal(mine){const H=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),d=(a,b)=>{const x=H(a),y=H(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])};
+ const pool=['#c0392b','#2e86de','#27ae60','#8e44ad','#e67e22','#e84393','#d4ac0d','#7f8c8d'],got=[mine];   // each pick is as far as possible from yours and the ones already taken
+ while(got.length<5){const c=pool.filter(c=>!got.includes(c)).sort((a,b)=>Math.min(...got.map(g=>d(b,g)))-Math.min(...got.map(g=>d(a,g))))[0];got.push(c)}return got.slice(1)}
+function cqOwnerName(C,o){return o==0?esc(prof().people):esc(C.rivals[o].name)}
+function cqColor(C,o){return o==0?prof().color:C.rivals[o].color}
+function cqLevel(C,r){const share=cqMine(C).length/C.regions.length;let l=share<.25?0:share<.55?1:2;if(r.home&&r.owner!=0)l=Math.min(2,l+1);return['normal','hard','brutal'][l]}
+function cqTargets(C){const A=cqAdj(C),mine=new Set(cqMine(C).map(r=>r.id));return C.regions.filter(r=>r.owner!=0&&A[r.id].some(n=>mine.has(n))).map(r=>r.id)}
+function cqHTML(){const C=cqLoad();
+ if(!C)return `<h2>🗺 Conquest</h2><p class="lead">A world of islands held by four rival kingdoms, each with its own personality. Take it one battle at a time: pick a neighbouring island, win the battle, and your best Ironlings march on to the next fight - with their ranks, names and relics. Rivals fight each other, and they will strike back at you.</p>
+  <div class="note">Battles are 1-on-1 against the island's owner. They get harder as your empire grows, and a rival's home island is defended hardest of all.</div>
+  <button class="go" style="margin-top:12px" onclick="cqNew();menuShow('conquest')">🗺 Start a new conquest</button>`;
+ const T=cqTargets(C),sel=CQSEL!=null?C.regions[CQSEL]:null,A=cqAdj(C),mine=cqMine(C).length;
+ const line=C.links.map(([a,b])=>{const p=C.regions[a],q=C.regions[b];return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#3b4656" stroke-width="3" stroke-dasharray="${p.owner==q.owner?'0':'8 6'}"/>`}).join('');
+ const dots=C.regions.map(r=>{const c=cqColor(C,r.owner),t=T.includes(r.id),b=C.battle&&C.battle.region==r.id;
+  return `<g class="cqr" onclick="CQSEL=${r.id};menuShow('conquest')" style="cursor:pointer"><circle cx="${r.x}" cy="${r.y}" r="${r.home?40:32}" fill="${c}" stroke="${CQSEL==r.id?'#fff':r.owner==0?'#e8c547':t?'#f87171':'#11151b'}" stroke-width="${CQSEL==r.id||r.owner==0||t?5:3}" opacity="${r.owner==0||t?1:.75}"/>
+   ${r.home?`<text x="${r.x}" y="${r.y+9}" text-anchor="middle" font-size="26">👑</text>`:`<text x="${r.x}" y="${r.y+8}" text-anchor="middle" font-size="22">${CQ_LANDS[r.land].split(' ')[0]}</text>`}
+   ${b?`<text x="${r.x+30}" y="${r.y-24}" font-size="26">⚔</text>`:''}<text x="${r.x}" y="${r.y+(r.home?62:54)}" text-anchor="middle" font-size="20" fill="#e8e2d0" font-weight="600" style="paint-order:stroke;stroke:#0d1014;stroke-width:4px">${esc(r.name)}</text></g>`}).join('');
+ const rv=C.rivals.slice(1).map((k,i)=>{const n=C.regions.filter(r=>r.owner==i+1).length,P=PERSONAS[k.persona]||{};
+  return `<div class="cqk ${n?'':'dead'}"><i style="background:${k.color}"></i><b>${esc(k.name)}</b> <span class="muted">${P.icon||''} ${esc(P.name||'')} · ${n?n+' island'+(n==1?'':'s'):'defeated'}</span></div>`}).join('');
+ let side='';
+ if(C.over)side=`<div class="cqbox"><b style="font-size:17px">${C.over=='won'?'👑 The world is yours!':'💀 Your kingdom has fallen.'}</b><div class="muted" style="margin-top:4px">${C.wins} battles won, ${C.losses} lost, over ${C.turn} turns.</div>
+  <button class="go" style="margin-top:10px" onclick="if(confirm('Start a new conquest?')){cqNew();menuShow('conquest')}">🗺 New conquest</button></div>`;
+ else if(C.battle){const r=C.regions[C.battle.region],k=C.rivals[C.battle.foe];const cur=S&&S.conquest==C.battle.id&&!S.over;
+  side=`<div class="cqbox ${C.battle.defend?'cqdef':''}"><b>${C.battle.defend?`🛡 ${esc(k.name)} is attacking ${esc(r.name)}!`:`⚔ Battle for ${esc(r.name)}`}</b>
+   <div class="muted" style="margin:4px 0 8px">${CQ_LANDS[r.land]} · against ${esc(k.name)} (${(PERSONAS[k.persona]||{}).icon||''} ${esc((PERSONAS[k.persona]||{}).name||'')}) · ${cqLevel(C,r)}${C.battle.defend?' · win to keep the island':''}</div>
+   ${cur?`<button class="go" onclick="menuContinue()">▶ Back to the battle (day ${S.day})</button>`:`<button class="go" onclick="cqFight()">${C.battle.defend?'🛡 Defend it':'⚔ Fight the battle'}</button>`}
+   ${!C.battle.defend&&!cur?`<button class="alt" style="margin-left:6px" onclick="CQ.battle=null;cqSave();menuShow('conquest')">Choose another</button>`:''}</div>`}
+ else if(sel){const k=sel.owner?C.rivals[sel.owner]:null,can=T.includes(sel.id);
+  side=`<div class="cqbox"><b>${esc(sel.name)}</b>${sel.home?' 👑':''}<div class="muted" style="margin:4px 0 8px">${CQ_LANDS[sel.land]} · ${sel.owner==0?'yours':'held by '+esc(k.name)+(sel.home?' (their home island)':'')}</div>
+   ${can?`<div class="muted">Battle: 1-on-1 against ${esc(k.name)}, ${(PERSONAS[k.persona]||{}).icon||''} ${esc((PERSONAS[k.persona]||{}).desc||'')}. Difficulty: <b>${cqLevel(C,sel)}</b>.</div>
+    <button class="go" style="margin-top:8px" onclick="CQ.battle={id:'cq${C.seed}-'+CQ.turn,region:${sel.id},foe:${sel.owner},defend:false};cqSave();cqFight()">⚔ Attack ${esc(sel.name)}</button>`
+    :sel.owner==0?'<div class="muted">Your island. Every island you hold gives you extra stars at the start of each battle.</div>':'<div class="muted">Too far away - take an island next to it first.</div>'}</div>`}
+ else side=`<div class="cqbox"><b>Your move</b><div class="muted" style="margin-top:4px">Pick an island with a red ring to attack.</div></div>`;
+ const V=C.vets.length?C.vets.map(v=>`<div class="cqv">${['','⭐','⭐⭐','⭐⭐⭐'][Math.min(3,rankOfXp(v.xp))]} <b>${esc(v.name||v.type)}</b> <span class="muted">${esc(UNAME(v.type))}${v.relic?' · ✨ '+esc((RELIC_NAMES[v.relic]||v.relic)):''}</span></div>`).join(''):'<div class="muted">None yet - Ironlings who survive a battle march on to the next.</div>';
+ return `<h2>🗺 Conquest <span class="muted" style="font-size:14px;font-weight:400">turn ${C.turn} · ${mine} of ${C.regions.length} islands</span></h2>
+  <div class="cqwrap"><svg class="cqmap" viewBox="0 0 1000 600">${line}${dots}</svg>
+  <div class="cqside">${side}<h4>Your veterans</h4>${V}<h4>Rivals</h4>${rv}<h4>Chronicle</h4><div class="cqlog">${C.log.slice(-6).reverse().map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+  <button class="ghost" style="margin-top:10px" onclick="if(confirm('Abandon this conquest and start again?')){cqNew();menuShow('conquest')}">Start over</button></div></div>`}
+function rankOfXp(xp){return xp>=8?3:xp>=5?2:xp>=2?1:0}
+const UNAME=t=>((S&&S.unit_names||{})[t])||t.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+const RELIC_NAMES={excalibur:'Excalibur',aegis:'Aegis Shield',fleece:'Golden Fleece',sandals:'Winged Sandals',bow:'Bow of Odysseus',horn:'Horn of Roland',crown:'Iron Crown',kusanagi:'Kusanagi',idol:'Idol of Cthulhu'};
+async function cqFight(){const C=cqLoad();if(!C||!C.battle)return;const B=C.battle,r=C.regions[B.region],k=C.rivals[B.foe],P=prof();
+ await loadCfgCache();const base=JSON.parse(JSON.stringify(CFG_CACHE||{}));const short=n=>n.replace(/[^\w \-]/g,'').trim().slice(0,20);
+ const big=r.home,mineN=cqMine(C).length,theirs=C.regions.filter(x=>x.owner==B.foe).length;
+ const ks=[{civ:P.civ,provider:'human',model:'',base_url:'',api_key_env:'',name:short(P.hero)||CIVS[P.civ].leader,color:P.color,people:P.people,hero:P.hero,capital:P.capital,bonus:Math.min(20,2*(mineN-1))},
+  {civ:k.civ,provider:'bot',model:'',base_url:'',api_key_env:'',name:k.name,color:k.color,persona:k.persona,bonus:Math.min(24,3*(theirs-1))}];
+ const cfg=Object.assign(base,{map_type:r.land,map_size:big?24:16,villages:big?14:8,max_days:big?100:70,kingdoms:ks,difficulty:cqLevel(C,r),personas:'mixed',seed:0,mode:'standard',
+  win_domination:true,quests:true,vassals:false,barbarians:true,world_events:true,seasons:true,eggs:false,win_wonder:true,domination_share:60,domination_days:10,wonder_cost:350,wonder_days:20,
+  turn_delay_seconds:OPT.speed,conquest:B.id,carry:C.vets});
+ STATEGEN++;const d=await(await fetch('/config',{method:'POST',body:JSON.stringify({config:cfg,keys:{}})})).json();STATEGEN++;
+ if(!d.ok){toast(d.error||'Could not start the battle');return}
+ B.started=true;cqSave();sel=null;mapKey=null;passedFor=null;evSeen=null;evRead=null;await ctl('resume');menuPaused=false;menuClose();sfx('war');
+ toast(B.defend?`Hold ${r.name}!`:`The battle for ${r.name} begins!`,true)}
+function cqResolve(){const C=cqLoad();if(!C||!C.battle||!S||!S.over||S.conquest!=C.battle.id||C.battle.done)return;
+ const B=C.battle,r=C.regions[B.region],me=S.me?S.me.idx:0,won=S.winner===me,k=C.rivals[B.foe];B.done=true;
+ const vets=S.units.filter(u=>u.owner==me&&!u.hero&&!['builder','monk','warship','scout_ship','dragon','kraken'].includes(u.type)&&!u.afloat)
+  .sort((a,b)=>(b.xp||0)-(a.xp||0)||(b.relic?1:0)-(a.relic?1:0)).slice(0,won?4:2).map(u=>({type:u.type,xp:u.xp||0,name:u.name||'',relic:u.relic||null}));
+ C.vets=vets;
+ if(won){C.wins++;if(!B.defend){r.owner=0;C.log.push(`⚔ Turn ${C.turn}: we took ${r.name} from ${k.name}.`)}else C.log.push(`🛡 Turn ${C.turn}: ${r.name} held against ${k.name}.`)}
+ else{C.losses++;if(B.defend){r.owner=B.foe;C.log.push(`💀 Turn ${C.turn}: ${k.name} took ${r.name} from us.`)}else C.log.push(`✖ Turn ${C.turn}: our attack on ${r.name} failed.`)}
+ cqRivalsMove(C);C.turn++;cqSave();
+ setTimeout(()=>{if(!document.getElementById('endscreen').classList.contains('on')){menuOpenFn();menuShow('conquest')}},400)}
+function cqRivalsMove(C){const R=cqRng(C.seed+C.turn*7919),A=cqAdj(C);
+ for(let o=1;o<C.rivals.length;o++){const k=C.rivals[o];if(!C.regions.some(r=>r.owner==o))continue;
+  const P=PERSONAS[k.persona]||{},keen={warmonger:.45,backstabber:.35,balanced:.25,builder:.15,trader:.1}[k.persona]||.25;
+  if(R()<keen){const opts=[];C.regions.filter(r=>r.owner==o).forEach(r=>A[r.id].forEach(n=>{const t=C.regions[n];if(t.owner>0&&t.owner!=o)opts.push(t)}));
+   if(opts.length){const t=opts[Math.floor(R()*opts.length)],mine=C.regions.filter(r=>r.owner==o).length,theirs=C.regions.filter(r=>r.owner==t.owner).length;
+    if(R()<mine/(mine+theirs)){const was=C.rivals[t.owner].name;t.owner=o;C.log.push(`🔥 ${k.name} took ${t.name} from ${was}.`)}}}}
+ for(let o=1;o<C.rivals.length;o++)if(C.rivals[o].alive&&!C.regions.some(r=>r.owner==o)){C.rivals[o].alive=false;C.log.push(`☠ ${C.rivals[o].name} has lost every island.`)}
+ C.battle=null;
+ if(!C.rivals.slice(1).some(k=>k.alive)){C.over='won';C.log.push('👑 Every island flies our banner.');return}
+ if(!cqMine(C).length){C.over='lost';return}
+ const border=[];cqMine(C).forEach(r=>A[r.id].forEach(n=>{const t=C.regions[n];if(t.owner>0)border.push([r,t.owner])}));
+ if(border.length&&R()<Math.min(.55,.25+.04*C.turn)){const[r,o]=border[Math.floor(R()*border.length)];
+  C.battle={id:`cq${C.seed}-${C.turn+1}d`,region:r.id,foe:o,defend:true};C.log.push(`⚠ ${C.rivals[o].name} is marching on ${r.name}!`)}}
+setInterval(cqResolve,1500);
 // ---- loading
 // ================================================================ replays: play a whole game back, with its big moments marked
 let REPLAY=null;
@@ -12359,7 +12512,7 @@ function drawerSave(){const clean=v=>String(v||'').replace(/[^\w \-'.]/g,'').tri
 
 // ---- quitting
 // ---- the main menu in folders: Play, Workshop, Settings
-const MGROUP_OF={skirmish:'play',campaign:'play',rebellion:'play',zombie:'play',friends:'play',load:'play',story:'play',maps:'make',options:'set'};
+const MGROUP_OF={conquest:'play',skirmish:'play',campaign:'play',rebellion:'play',zombie:'play',friends:'play',load:'play',story:'play',maps:'make',options:'set'};
 function menuGroup(g){const m=document.getElementById('menu');if(!m)return;menuGroup.g=g;for(const el of m.querySelectorAll('.mgroup'))el.classList.toggle('on',el.dataset.g===g);
  const first=m.querySelector('.mgroup.on .mbtn:not(.mbackg)');if(first&&g!=='home'&&matchMedia('(hover:none)').matches===false)first.focus({preventScroll:true});quitLabel()}
 function customOpen(){if(typeof drawerOpen=='function')drawerOpen()}
@@ -12811,6 +12964,7 @@ def make_handler(runner):
                     else:
                         st = g.spectator_state()
                 st["tutorial"] = g.tut_info()
+                st["conquest"] = g.cfg.get("conquest")
                 if st["tutorial"]:
                     st["tut_parked"] = bool(getattr(g, "lesson_parked", False))
                 if g.over:
